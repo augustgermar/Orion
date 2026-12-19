@@ -7,9 +7,9 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 ## Acceptance criteria
 
 - [x] Read `SPEC-v0.1.md`, `WORKFLOW.md`, and GitHub issue #3.
-- [ ] Recommend pinned embedding, local-generation, and TTS profiles with exact revisions where practical.
-- [ ] Record license, approximate size, speed/quality notes, platform fit, and explicit uncertainty for each profile.
-- [ ] Keep recommendations behind existing provider-neutral interfaces; do not rewrite governing architecture.
+- [x] Recommend pinned embedding, local-generation, and TTS profiles with exact revisions where practical.
+- [x] Record license, approximate size, speed/quality notes, platform fit, and explicit uncertainty for each profile.
+- [x] Keep recommendations behind existing provider-neutral interfaces; do not rewrite governing architecture.
 - [ ] Run relevant checks, commit work, push `m0/model-candidates`, and open a PR against `main` (do not merge).
 
 ## Checklist
@@ -17,7 +17,7 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - [x] Inspect requirements and existing interfaces.
 - [x] Research and compare candidates.
 - [x] Update implementation/documentation as needed.
-- [ ] Validate and review diff.
+- [x] Validate and review diff.
 - [ ] Checkpoint commits, push, and open PR.
 
 ## Decisions
@@ -32,6 +32,7 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - Recommended local TTS candidate: `hexgrad/Kokoro-82M` v1.0 at Hugging Face revision `f3ff3571791e39611d31c381e3a41a3af07b4987`, Apache-2.0 weights, 82M parameters, approximately 300 MB fp32 / materially smaller quantized or ONNX deployment. Pin voicepack hashes at implementation time. Lightweight and likely fast on Apple silicon; English-focused voice coverage and no author-specific clone are limitations. Inference code is MIT, while `espeak-ng` is GPLv3; distribution must preserve those notices. This is a local generic voice/offline reference, not the hosted recitation-trained clone or an approved author voice.
 - TTS fallback candidate: Piper voice package, pinned per voice to an upstream `rhasspy/piper-voices` commit and its model card/license. Piper's engine is MIT, but voice/data terms vary (including non-commercial or unknown terms), so no voice is a supported default until a specific voice's provenance is reviewed. Very small ONNX models and excellent offline/CPU fit; quality/prosody and multilingual coverage vary by voice. Kokoro is the cleaner initial Apache-weighted candidate for English.
 - Hosted TTS remains an interface-level candidate only until M3's consent/deletion/revocation test. Do not imply that a generic local TTS model supports voice cloning.
+- Validation: `git diff --check` passed. `python3 reviews/claude/check.py` could not run its schema assertions because the environment lacks the optional `jsonschema` package; no source/runtime tests exist in this documentation-only worktree.
 
 ## Dead ends
 
@@ -53,4 +54,4 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 
 ## Handoff note
 
-Read and research complete. Profiles are recorded above, with uncertainty called out where exact speed, Mac Studio thermals, artifact hashes, voice provenance, or author-clone behavior still require implementation-time validation. Next: run repository checks, inspect the diff, checkpoint, push, and open a PR for cross-provider review. Do not merge.
+Read, research, and validation complete. `git diff --check` passes; the available Python checker is dependency-blocked by missing `jsonschema`. The branch is ready for push and PR creation. Cross-provider review should decide whether to adopt these as M2 reference profiles; implementation must still capture artifact hashes, benchmark on the target Mac Studio, and perform the required fidelity/voice consent gates. Do not merge.
