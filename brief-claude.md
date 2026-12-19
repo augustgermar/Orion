@@ -12,3 +12,5 @@ Your assignment:
 3. Answer open questions 5 (claim granularity/review budget) and 6 (constitution authorship) with a recommendation and reasoning.
 
 Deliverable: a written review with numbered objections (severity + proposed fix), not a rewrite. Declare what you are unsure about. Thufir adjudicates; August decides architecture.
+
+Model: Anthropic Sonnet (August's choice to maximize token usage).

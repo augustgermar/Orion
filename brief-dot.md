@@ -12,3 +12,5 @@ Your assignment:
 3. Answer open questions 2 (embedding/model defaults) and 3 (voice provider: hosted clone vs local open-weight TTS) with a recommendation and reasoning.
 
 Deliverable: a written review with numbered objections (severity + proposed fix), not a rewrite. Declare what you are unsure about. Thufir adjudicates; August decides architecture.
+
+Model: OpenAI Luna (August's choice to maximize token usage).
