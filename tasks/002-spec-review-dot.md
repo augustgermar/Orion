@@ -89,4 +89,4 @@ The voice profile must record provider/model revision, training sample/session i
 
 ### Checks and handoff
 
-No executable project, test, lint, or typecheck configuration is present in this checkout; the deliverable is documentation-only. `git diff --check` passed, the branch assertion passed, and the review was committed as `cea038a` and pushed to `origin/review/dot-spec`. PR creation/verification is the remaining handoff action. If context becomes constrained, this section and the latest commit are the resume point.
+No executable project, test, lint, or typecheck configuration is present in this checkout; the deliverable is documentation-only. `git diff --check` passed, the branch assertion passed, and the review was committed as `cea038a` and pushed to `origin/review/dot-spec`. Pull request opened against `main`: https://github.com/augustgermar/Orion/pull/1. It is open and unmerged. If context becomes constrained, this section and the latest commit are the resume point.
