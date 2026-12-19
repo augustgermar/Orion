@@ -1,0 +1,13 @@
+statements:
+- id: cs_1
+  text: Small teams can usually skip formal retrospectives when they talk every day.
+  derived_from:
+  - clm_B00001
+  confirmed_against:
+    clm_B00001: sha256:f2adcba1a31b175e63d6af02fa34870a37c6e5c4d063aa5666645c69e7408daa
+- id: cs_2
+  text: Ceremony has to earn its place.
+  derived_from:
+  - clm_D00001
+  confirmed_against:
+    clm_D00001: sha256:5d4bcd1269b62529ac162fddc4179fa0e16b0fe42deb0b9d473832a50b766eff

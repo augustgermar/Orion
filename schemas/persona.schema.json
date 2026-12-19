@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/schemas/persona.schema.json",
+  "title": "persona.yaml (SPEC-v0.1 \u00a74.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "kind",
+    "disclosure",
+    "tone",
+    "behavior",
+    "boundaries",
+    "invention_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "real-person",
+        "fictional",
+        "role"
+      ]
+    },
+    "disclosure": {
+      "type": "string",
+      "description": "How the persona identifies itself as AI. Required, non-empty for real-person packs (cross-checked by validator; schema requires the key everywhere)."
+    },
+    "private_research": {
+      "type": "boolean",
+      "description": "\u00a710: private research pack; never ships, never serves other users. Pack-local label."
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authorized_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "revocation_terms": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "authorized_by",
+        "scope",
+        "date",
+        "revocation_terms"
+      ]
+    },
+    "tone": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision_rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "never_say": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ask_before_acting": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "decision_rules",
+        "modes",
+        "never_say",
+        "ask_before_acting"
+      ]
+    },
+    "boundaries": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "crisis_handling": {
+          "type": "string",
+          "minLength": 1
+        },
+        "professional_advice_limits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "out_of_scope",
+        "crisis_handling",
+        "professional_advice_limits"
+      ]
+    },
+    "invention_policy": {
+      "enum": [
+        "documented-only",
+        "invention-allowed"
+      ]
+    }
+  }
+}

@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/schemas/claim.schema.json",
+  "title": "Canonical claim, one line of claims.jsonl (SPEC-v0.1 \u00a74.2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "topic",
+    "type",
+    "stance",
+    "reasoning",
+    "qualifiers",
+    "basis",
+    "lifecycle",
+    "review",
+    "tier",
+    "privacy",
+    "asserted_as_of",
+    "date_precision",
+    "valid_from",
+    "valid_to",
+    "relations",
+    "mention_ids",
+    "mention_count",
+    "source_spread",
+    "first_seen",
+    "last_seen",
+    "qualifier_variance",
+    "evidence",
+    "fingerprint",
+    "lineage",
+    "derived",
+    "notes"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^clm_[0-9A-Za-z]{6,32}$"
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "position",
+        "framework",
+        "reasoning-move",
+        "fact",
+        "advice-pattern"
+      ]
+    },
+    "stance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reasoning": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "qualifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "condition",
+              "scope",
+              "exception",
+              "hedge",
+              "audience",
+              "temporal"
+            ]
+          },
+          "governs": {
+            "enum": [
+              "stance",
+              "reasoning"
+            ]
+          },
+          "mention_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^men_[0-9A-Za-z]{6,32}$"
+            }
+          },
+          "scope": {
+            "enum": [
+              "always",
+              "most",
+              "some-sources"
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "kind",
+          "governs",
+          "mention_ids",
+          "scope"
+        ]
+      }
+    },
+    "basis": {
+      "enum": [
+        "documented",
+        "inferred",
+        "author-asserted"
+      ]
+    },
+    "lifecycle": {
+      "enum": [
+        "current",
+        "superseded",
+        "contested"
+      ]
+    },
+    "review": {
+      "enum": [
+        "pending",
+        "adopted",
+        "rejected",
+        "edited-pending-confirm"
+      ]
+    },
+    "tier": {
+      "enum": [
+        "T1",
+        "T2",
+        "T3"
+      ]
+    },
+    "privacy": {
+      "enum": [
+        "public",
+        "author-only",
+        "never-surface"
+      ]
+    },
+    "asserted_as_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "date_precision": {
+      "enum": [
+        "day",
+        "month",
+        "year",
+        "unknown"
+      ]
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "refines",
+              "scope-difference",
+              "evolution",
+              "reversal",
+              "retraction",
+              "returns-to",
+              "contrasts_with"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^clm_[0-9A-Za-z]{6,32}$"
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed_by": {
+            "enum": [
+              "author",
+              "auto-pending-confirmation"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "scope",
+          "rationale",
+          "confirmed_by"
+        ]
+      }
+    },
+    "mention_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^men_[0-9A-Za-z]{6,32}$"
+      },
+      "uniqueItems": true
+    },
+    "mention_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source_spread": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_seen": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "last_seen": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "qualifier_variance": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "pattern": "^src_[0-9A-Za-z_]{1,64}$"
+          },
+          "transcript_hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "chunk_id": {
+            "type": "string",
+            "pattern": "^chk_[0-9a-f]{16}$"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "asserts",
+              "context",
+              "assents"
+            ]
+          },
+          "speaker": {
+            "type": "string",
+            "minLength": 1
+          },
+          "char_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "span_hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "quote_short": {
+            "type": "string",
+            "minLength": 1,
+            "description": "<=40 words, pipeline-resolved, never model-authored (validator checks length and that it occurs in the span)"
+          },
+          "no_longer_verbatim_supporting": {
+            "type": "boolean",
+            "description": "Set when an author edit made this origin evidence stop supporting the edited stance (\u00a74.2)."
+          }
+        },
+        "required": [
+          "source_id",
+          "transcript_hash",
+          "chunk_id",
+          "locator",
+          "role",
+          "speaker",
+          "char_start",
+          "char_end",
+          "span_hash",
+          "quote_short"
+        ]
+      }
+    },
+    "fingerprint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prior_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^clm_[0-9A-Za-z]{6,32}$"
+          }
+        },
+        "match_score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "match_kind": {
+          "enum": [
+            "same",
+            "changed-qualifiers",
+            "split",
+            "merge",
+            "new"
+          ]
+        }
+      },
+      "required": [
+        "prior_ids",
+        "match_score",
+        "match_kind"
+      ]
+    },
+    "derived": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mention_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_spread": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "qualifier_variance": {
+          "type": "boolean"
+        },
+        "speaker_min_confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anchor_resolved": {
+          "type": "boolean"
+        },
+        "modality_mix": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "importance": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Computed centrality only; never model-reported (\u00a74.2)."
+        }
+      },
+      "required": [
+        "mention_count",
+        "source_spread",
+        "recency",
+        "qualifier_variance",
+        "speaker_min_confidence",
+        "anchor_resolved",
+        "modality_mix",
+        "importance"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/schemas/mention.schema.json",
+  "title": "Mention record, one line of mentions.jsonl (SPEC-v0.1 \u00a74.2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "generation",
+    "topic_key",
+    "stance_fragment",
+    "qualifiers",
+    "modality",
+    "speaker",
+    "speaker_role",
+    "speaker_confidence",
+    "overlap_ratio",
+    "asserted_as_of",
+    "date_precision",
+    "evidence",
+    "proposed_by"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^men_[0-9A-Za-z]{6,32}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "topic_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stance_fragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reasoning_fragment": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "qualifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "condition",
+              "scope",
+              "exception",
+              "hedge",
+              "audience",
+              "temporal"
+            ]
+          },
+          "governs": {
+            "enum": [
+              "stance",
+              "reasoning"
+            ]
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "chunk_id": {
+                "type": "string",
+                "pattern": "^chk_[0-9a-f]{16}$"
+              },
+              "char_start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "char_end": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "span_hash": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "chunk_id",
+              "char_start",
+              "char_end",
+              "span_hash"
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "kind",
+          "governs",
+          "anchor"
+        ]
+      }
+    },
+    "modality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "asserted",
+            "hedged",
+            "speculative",
+            "hypothetical",
+            "rhetorical",
+            "humorous",
+            "devils-advocate",
+            "quoting-other",
+            "assents-to-other",
+            "retrospective"
+          ]
+        },
+        "marker_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ]
+    },
+    "speaker": {
+      "type": "string",
+      "minLength": 1
+    },
+    "speaker_role": {
+      "enum": [
+        "asserts",
+        "context",
+        "assents"
+      ]
+    },
+    "speaker_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Diarization/attribution confidence from the pipeline, not model-reported claim confidence."
+    },
+    "overlap_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "asserted_as_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "date_precision": {
+      "enum": [
+        "day",
+        "month",
+        "year",
+        "unknown"
+      ]
+    },
+    "refers_to_period": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^src_[0-9A-Za-z_]{1,64}$"
+        },
+        "transcript_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "chunk_id": {
+          "type": "string",
+          "pattern": "^chk_[0-9a-f]{16}$"
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "char_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "char_end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "span_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "quote_short": {
+          "type": "string",
+          "minLength": 1,
+          "description": "<=40 words, pipeline-resolved, never model-authored (validator checks length and that it occurs in the span)"
+        }
+      },
+      "required": [
+        "source_id",
+        "transcript_hash",
+        "chunk_id",
+        "locator",
+        "char_start",
+        "char_end",
+        "span_hash",
+        "quote_short"
+      ]
+    },
+    "privacy_flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "named-third-party",
+          "sensitive-category"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "proposed_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "distiller_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

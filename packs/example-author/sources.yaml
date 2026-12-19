@@ -1,0 +1,69 @@
+# Synthetic example sources (invented for this repo). See SPEC-v0.1 §4.7.
+schema_version: '0.1'
+sources:
+- author: Marlowe Quill (fictional)
+  date: '2019-05-01'
+  date_precision: day
+  generation: 1
+  holdout: false
+  id: src_essay2019
+  ingestion_status: segmented
+  locator: synthetic://essay-2019
+  media_hash: sha256:115ecdb573e3d2b6273ad02d38635dc21c41232d8940e813711a729bdc0e30fc
+  rights_basis:
+    kind: author-owned
+    reference: synthetic text written for this repo (MIT)
+  speakers:
+  - is_author: true
+    label: MARLOWE
+    person: Marlowe Quill
+  title: Why every team retros weekly
+  transcript:
+    pointer: chunks/ (src_essay2019)
+    transcript_hash: sha256:1b6013fd53e33b01c61cfd8dea47a7720f077e6947d812da2ee8e906d7559bba
+  type: essay
+- author: Marlowe Quill (fictional)
+  date: '2022-03-14'
+  date_precision: day
+  generation: 1
+  holdout: false
+  id: src_pod2022
+  ingestion_status: segmented
+  locator: synthetic://pod-41
+  media_hash: sha256:0bc0e5068487645a1d40890c51a8cc3676f502a2bde7f6792cbdf5e75ec1b9e3
+  rights_basis:
+    kind: author-owned
+    reference: synthetic text written for this repo (MIT)
+  speakers:
+  - is_author: true
+    label: MARLOWE
+    person: Marlowe Quill
+  - is_author: false
+    label: HOST
+    person: Podcast host
+  title: 'Episode 41: Do small teams need retros?'
+  transcript:
+    pointer: chunks/ (src_pod2022)
+    transcript_hash: sha256:1b2704303a994a74466f96f382d28ca05e2eadaf4602c244d4edc1c1ac14a66f
+  type: podcast
+- author: Marlowe Quill (fictional)
+  date: '2022-06-01'
+  date_precision: day
+  generation: 1
+  holdout: false
+  id: src_int2022
+  ingestion_status: segmented
+  locator: synthetic://interview-1
+  media_hash: sha256:cb6275907ffb306363bae07ee7bf7d7c1045e629f2337ddaa9f22603473b5a32
+  rights_basis:
+    kind: author-owned
+    reference: synthetic text written for this repo (MIT)
+  speakers:
+  - is_author: true
+    label: MARLOWE
+    person: Marlowe Quill
+  title: Constitution interview
+  transcript:
+    pointer: chunks/ (src_int2022)
+    transcript_hash: sha256:64d2a1f3a1addd7e0073559e629c9aea66894a26782b6cbc171e7e4a2e11fb9f
+  type: interview
