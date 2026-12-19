@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/schemas/sources.schema.json",
+  "title": "sources.yaml (SPEC-v0.1 \u00a74.7)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^src_[0-9A-Za-z_]{1,64}$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+          },
+          "date_precision": {
+            "enum": [
+              "day",
+              "month",
+              "year",
+              "unknown"
+            ]
+          },
+          "type": {
+            "enum": [
+              "lecture",
+              "podcast",
+              "essay",
+              "interview",
+              "book"
+            ]
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "media_hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "rights_basis": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "author-owned",
+                  "licensed",
+                  "public-domain",
+                  "permission-granted"
+                ]
+              },
+              "reference": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "speakers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "person": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "is_author": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "label",
+                "person",
+                "is_author"
+              ]
+            }
+          },
+          "ingestion_status": {
+            "enum": [
+              "pending",
+              "ingested",
+              "transcribed",
+              "segmented",
+              "failed"
+            ]
+          },
+          "transcript": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pointer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "transcript_hash": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "pointer",
+              "transcript_hash"
+            ]
+          },
+          "holdout": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "generation",
+          "title",
+          "author",
+          "date",
+          "date_precision",
+          "type",
+          "locator",
+          "media_hash",
+          "rights_basis",
+          "speakers",
+          "ingestion_status",
+          "transcript",
+          "holdout"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "rights_basis": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "licensed",
+                        "permission-granted"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "rights_basis": {
+                  "required": [
+                    "reference"
+                  ],
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

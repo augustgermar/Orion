@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/schemas/chunk.schema.json",
+  "title": "Evidence chunk file, chunks/<chunk_id>.json (SPEC-v0.1 \u00a73, \u00a74)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chunk_id",
+    "source_id",
+    "transcript_hash",
+    "span_start",
+    "span_end",
+    "locator",
+    "speakers",
+    "text",
+    "redistributable"
+  ],
+  "properties": {
+    "chunk_id": {
+      "type": "string",
+      "pattern": "^chk_[0-9a-f]{16}$"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^src_[0-9A-Za-z_]{1,64}$"
+    },
+    "transcript_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "span_start": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "span_end": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "locator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "redistributable": {
+      "type": "boolean"
+    }
+  }
+}
