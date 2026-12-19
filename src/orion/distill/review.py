@@ -1,33 +1,38 @@
 from __future__ import annotations
-import json, random, time
+import copy,json,random
+from datetime import datetime,timezone
 from pathlib import Path
-
 class ReviewError(ValueError): pass
-
+def _now(): return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
 class ReviewQueue:
-    def __init__(self, claims, *, actor="author", canary_rate=.04, seed=10, budget_hours=20):
-        self.claims = list(claims); self.actor = actor; self.events=[]; self.session=None
-        self.budget_hours=budget_hours; self.rng=random.Random(seed)
-        count=max(1, round(len(self.claims)*canary_rate)) if self.claims else 0
-        for c in self.claims[:count]:
-            c["_canary"] = True
-            c["_canary_expected"] = "reject"
-    def start_session(self, session_id, *, started_at=None):
-        self.session={"session_id":session_id,"started_at":started_at or time.time(),"decisions":0,"canaries":0,"canary_caught":0}
-    def decide(self, claim_id, action, *, dwell_seconds=0, evidence_expanded=False, note="", edit=None):
-        c=next((x for x in self.claims if x["id"]==claim_id),None)
-        if c is None or action not in {"adopt","edit","reject"}: raise ReviewError("unknown claim or action")
-        if self.actor == "editor" and action in {"adopt","edit"} and c.get("type") in {"position","framework","advice-pattern"}: raise ReviewError("editor cannot adopt or edit author positions")
-        if action=="edit": c.update(edit or {}); c["basis"]="author-asserted"; c["review"]="edited-pending-confirm"
-        else: c["review"]="adopted" if action=="adopt" else "rejected"
-        canary=bool(c.pop("_canary",False)); expected=c.pop("_canary_expected","reject"); caught=canary and action==expected
-        if self.session:
-            self.session["decisions"]+=1; self.session["canaries"]+=int(canary); self.session["canary_caught"]+=int(caught)
-        self.events.append({"claim_id":claim_id,"action":action,"actor":self.actor,"timestamp":time.time(),"dwell_seconds":dwell_seconds,"evidence_expanded":evidence_expanded,"note":note,"canary":canary,"canary_caught":caught})
-        return c
-    def report(self):
-        decisions=len(self.events); seconds=sum(e["dwell_seconds"] for e in self.events)
-        can=[e for e in self.events if e["canary"]]
-        return {"decisions":decisions,"seconds_per_decision":seconds/decisions if decisions else 0,"edit_rate":sum(e["action"]=="edit" for e in self.events)/(decisions or 1),"reject_rate":sum(e["action"]=="reject" for e in self.events)/(decisions or 1),"canary_catch_rate":sum(e["canary_caught"] for e in can)/(len(can) or 1),"claims_remaining":sum(c.get("review")=="pending" for c in self.claims),"budget_hours":self.budget_hours}
-    def write_events(self, path):
-        p=Path(path); p.parent.mkdir(parents=True,exist_ok=True); p.write_text("".join(json.dumps(e,sort_keys=True)+"\n" for e in self.events))
+ def __init__(self,claims,*,actor='author',canary_rate=.04,seed=10,budget_hours=20,generation=1):
+  if actor not in {'author','editor'}: raise ReviewError('actor must be author or editor')
+  self.claims=list(claims); self.actor=actor; self.events=[]; self.budget_hours=budget_hours; self.generation=generation; self.canaries=[]; rng=random.Random(seed)
+  n=round(len(self.claims)*min(.05,max(.03,canary_rate))) if len(self.claims)>=20 else 0
+  for c in rng.sample(self.claims,n):
+   x=copy.deepcopy(c); x['id']='canary_'+x['id']; x['stance']=x['stance'][::-1]; x['canary_expected']='reject'; self.canaries.append(x)
+ def start_session(self,session_id,*,started_at=None): self.session={'session_id':session_id,'started_at':started_at or _now(),'decisions':0}
+ def decide(self,claim_id,action,*,dwell_seconds=0,evidence_expanded=False,note='',edit=None):
+  c=next((x for x in self.claims if x['id']==claim_id),None)
+  if c is None or action not in {'adopt','edit','reject'}: raise ReviewError('unknown claim or action')
+  if self.actor=='editor' and action in {'adopt','edit'} and c.get('type') in {'position','framework','advice-pattern'}: raise ReviewError('editor cannot adopt or edit author positions')
+  before=copy.deepcopy(c)
+  if action=='edit':
+   if not isinstance(edit,dict): raise ReviewError('edit payload required')
+   c.update(edit); c['basis']='author-asserted'; c['review']='edited-pending-confirm'
+  else: c['review']='adopted' if action=='adopt' else 'rejected'
+  self.events.append({'generation':self.generation,'claim_id':claim_id,'action':action,'actor':self.actor,'timestamp':_now(),'dwell_seconds':dwell_seconds,'evidence_expanded':evidence_expanded,'note':note,'prior_version':before if action=='edit' else None})
+  return c
+ def confirm_timeline(self,timeline,*,confirmed_by='author',cache_path=None):
+  if confirmed_by!='author': raise ReviewError('only author confirms timelines')
+  rec={'fingerprint':timeline['fingerprint'],'confirmed':True,'confirmed_by':confirmed_by,'timestamp':_now()}; timeline['confirmed']=True
+  if cache_path: Path(cache_path).write_text(json.dumps(rec,sort_keys=True)+'\n')
+  return rec
+ def report(self):
+  d=len(self.events); by={}
+  for e in self.events: by.setdefault(e.get('tier','unknown'),[]).append(e['dwell_seconds'])
+  return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'budget_hours':self.budget_hours,'canary_count':len(self.canaries),'slow_down_prompt':False}
+ def write_events(self,path):
+  p=Path(path); p.parent.mkdir(parents=True,exist_ok=True)
+  with p.open('a') as f:
+   for e in self.events: f.write(json.dumps(e,sort_keys=True)+'\n')
