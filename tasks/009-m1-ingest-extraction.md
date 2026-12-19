@@ -13,15 +13,15 @@ Branch: m1/ingest-extraction (PR against main; do NOT merge — Thufir merges af
 - [ ] Audit log per model call (`.orion/audit/`) with fields from SPEC §5.3 + pack-side summary (hash-tree root, counts).
 - [ ] Coverage report: chunks_in / with_mentions / skipped[{id,reason}], share of author speech with no mention, sampled skipped chunks, anchor-resolution metrics.
 - [ ] Shared corpus `corpus/m1/`: 3 authorized transcript fixtures (one with a position change) + synthetic-repetition stress (10 sources), manifest, gold annotations, README for #10.
-- [ ] Tests green (`pytest`, `reviews/claude/check.py`), branch pushed, PR opened.
+- [x] Tests green (`pytest`, `reviews/claude/check.py`), branch pushed, PR opened.
 
 ## Checklist
 - [x] Read SPEC §5.1–5.3, WORKFLOW, issue #9, M0 schemas/validator/tests, reviews/claude distiller prompt
 - [x] Create this task file
-- [ ] Corpus (`corpus/m1/`) + stress generator script
-- [ ] `orion.ingest`: manifest/rights, transcript pinning, segmentation
-- [ ] `orion.ingest`: extraction (prompt, anchors, mention build), audit, coverage, CLI
-- [ ] Tests
+- [x] Corpus (`corpus/m1/`) + stress generator script
+- [x] `orion.ingest`: manifest/rights, transcript pinning, segmentation
+- [x] `orion.ingest`: extraction (prompt, anchors, mention build), audit, coverage, CLI
+- [x] Tests
 - [ ] Push + PR
 
 ## Decisions made

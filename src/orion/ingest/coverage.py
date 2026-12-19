@@ -50,7 +50,7 @@ def build_report(t: Transcript, entry: dict, chunks: list[Chunk], ex: SourceExtr
             why = "low-speaker-confidence"
         else:
             sts = [ex.chunk_status[c] for c in chunk_of_turn.get(turn.index, []) if c in ex.chunk_status]
-            why = next((s["reason"] for s in sts if s["state"] == "skipped"), "no-mention") if sts else "not-processed"
+            why = next((s["reason"] for s in sts if s["state"] != "mention"), "no-mention") if sts else "not-processed"
             if why == "unaccounted":
                 why = "no-mention-unaccounted"
         uncovered_by_reason[why] = uncovered_by_reason.get(why, 0) + n
