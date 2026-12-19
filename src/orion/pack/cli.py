@@ -14,12 +14,23 @@ def main(argv=None) -> int:
     r.add_argument("claims")
     r.add_argument("claim_id")
     r.add_argument("action", choices=["adopt", "edit", "reject"])
+    r.add_argument("--role", choices=["author", "editor"], default="author")
+    r.add_argument("--events", default=None)
+    r.add_argument("--edit-json", default=None)
+    r.add_argument("--dwell-seconds", type=float, default=0)
+    r.add_argument("--evidence-expanded", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "review":
         from orion.distill.review import ReviewQueue
-        claims = [__import__('json').loads(x) for x in open(a.claims) if x.strip()]
-        q = ReviewQueue(claims)
-        q.decide(a.claim_id, a.action)
+        import json
+        claims = [json.loads(x) for x in open(a.claims) if x.strip()]
+        q = ReviewQueue(claims, actor=a.role)
+        q.decide(a.claim_id, a.action, dwell_seconds=a.dwell_seconds,
+                 evidence_expanded=a.evidence_expanded,
+                 edit=json.loads(a.edit_json) if a.edit_json else None)
+        with open(a.claims, "w") as f:
+            for claim in claims: f.write(json.dumps(claim, sort_keys=True) + "\n")
+        if a.events: q.write_events(a.events)
         print(__import__('json').dumps(q.report(), sort_keys=True))
         return 0
     issues = validate_pack(a.pack)
