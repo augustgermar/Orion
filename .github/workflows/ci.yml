@@ -16,5 +16,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install -r requirements-test.txt
+      - run: python -m pip install -e ".[dev]" -r requirements-test.txt
+      - run: python reviews/claude/check.py
       - run: python -m pytest -q

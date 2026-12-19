@@ -17,6 +17,10 @@ def retrieve(records: list[dict[str, Any]], query: str, *, allow_unreviewed_quot
     tokens = {token.casefold() for token in query.split() if token}
     results: list[dict[str, Any]] = []
     for record in sorted(records, key=lambda item: item["id"]):
+        # Privacy is orthogonal to review.  A reviewed/adopted claim can still
+        # be author-only or never-surface and must be filtered before retrieval.
+        if record.get("privacy", "public") == "never-surface":
+            continue
         if record.get("review") in {"rejected", "never-surface"}:
             continue
         haystack = f'{record.get("topic", "")} {record.get("stance", "")} {record.get("quote", "")}'.casefold()

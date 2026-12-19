@@ -31,3 +31,17 @@ def test_unreviewed_material_is_only_a_labelled_verbatim_quote():
 def test_unreviewed_quotes_can_be_disabled_without_leaking_rejected_records():
     result = retrieve(records(), "feedback", allow_unreviewed_quotes=False)
     assert [item["id"] for item in result] == ["clm_001"]
+
+
+def test_never_surface_privacy_filter_applies_even_to_adopted_claims():
+    records_with_leak = records()
+    records_with_leak.append({
+        "id": "clm_000",
+        "topic": "feedback",
+        "review": "adopted",
+        "privacy": "never-surface",
+        "stance": "Private personnel details.",
+        "quote": "Private personnel details.",
+        "citation": {"source_id": "src_000", "locator": "00:00:00"},
+    })
+    assert all(item["id"] != "clm_000" for item in retrieve(records_with_leak, "feedback"))
