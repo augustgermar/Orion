@@ -94,12 +94,13 @@ def segment(t: Transcript, entry: dict, opt: SegmentOptions = SegmentOptions()) 
     n = len(units)
     redistributable = is_redistributable(entry)
     chunks: list[Chunk] = []
-    i = 0
+    i, prev_j = 0, 0
     while i < n:
         j, size = i, 0
         while j < n and (j == i or units[j].end - units[i].start <= opt.max_chars):
             j += 1
-        if (j < n and j - i > 1 and units[j - 1].turn.label not in author_labels
+        # (only if the shortened chunk still adds a unit beyond the previous chunk; otherwise it would be redundant)
+        if (j < n and j - 1 > max(i, prev_j) and units[j - 1].turn.label not in author_labels
                 and units[j - 1].end - units[j - 1].start <= opt.question_max_chars):
             j -= 1
         a, b = units[i].start, units[j - 1].end
@@ -114,6 +115,7 @@ def segment(t: Transcript, entry: dict, opt: SegmentOptions = SegmentOptions()) 
             transcript_hash=t.transcript_hash, span_start=a, span_end=b, locator=_locator(tl),
             speakers=speakers, text=t.text[a:b], redistributable=redistributable,
             turn_indices=tuple(x.index for x in tl)))
+        prev_j = j
         if j >= n:
             break
         i = j - 1 if j - 1 > i else j
