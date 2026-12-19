@@ -4,7 +4,7 @@ statements:
   derived_from:
   - clm_B00001
   confirmed_against:
-    clm_B00001: sha256:88a9110c5cce2171788cd7f8514d1832a66afdb87f8c25f0c1be1cfeb2ba3c42
+    clm_B00001: sha256:f2adcba1a31b175e63d6af02fa34870a37c6e5c4d063aa5666645c69e7408daa
 - id: cs_2
   text: Ceremony has to earn its place.
   derived_from:

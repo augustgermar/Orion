@@ -42,7 +42,7 @@ def claim_state_hash(c: dict) -> str:
     """Content hash a constitution statement is confirmed against (§4.3)."""
     core = {
         "id": c["id"], "stance": c["stance"], "reasoning": c.get("reasoning"),
-        "qualifiers": sorted((q["kind"], q["governs"], q["text"]) for q in c["qualifiers"]),
+        "qualifiers": sorted((q["kind"], q["governs"], q["scope"], q["text"]) for q in c["qualifiers"]),
         "basis": c["basis"], "lifecycle": c["lifecycle"], "review": c["review"],
     }
     return spans.sha(json.dumps(core, sort_keys=True, separators=(",", ":")))
@@ -96,6 +96,9 @@ def _load_jsonl(ctx, rel):
             obj = json.loads(line)
         except json.JSONDecodeError as e:
             ctx.err("PARSE", f"{rel}:{i}", str(e))
+            continue
+        if not isinstance(obj, dict):
+            ctx.err("SCHEMA", f"{rel}:{i}", f"record must be a JSON object, got {type(obj).__name__}")
             continue
         canon = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         if canon != line.strip():
@@ -394,8 +397,9 @@ def _one_claim(ctx, c, where, cmap, mmap, chunks, sources, persona):
         for m in ms:
             for mq in m["qualifiers"]:
                 if not any(mid_ == m["id"] and spans.normalize(cq["text"]).lower() == spans.normalize(mq["text"]).lower()
+                           and cq["kind"] == mq["kind"] and cq["governs"] == mq["governs"]
                            for cq in c["qualifiers"] for mid_ in cq["mention_ids"]):
-                    ctx.err("MERGE", where, f"mention {m['id']} qualifier '{mq['text']}' missing from claim (merge is qualifier union, §4.2)")
+                    ctx.err("MERGE", where, f"mention {m['id']} qualifier ({mq['kind']}/{mq['governs']}) '{mq['text']}' missing from claim with same kind and governs (merge is qualifier union, §4.2)")
     if c["derived"]["anchor_resolved"] != resolved:
         ctx.err("DERIVED", where, f"anchor_resolved should be {resolved}")
     # --- no model confidence anywhere
@@ -437,6 +441,18 @@ def _check_constitution(ctx, cmap):
         ctx.err("CONSTITUTION", "constitution.map.yaml", "expected mapping with 'statements' list")
         return
     ntext = spans.normalize(text)
+    # coverage: every body line of constitution.md must be a mapped statement
+    mapped = [spans.normalize(st["text"]) for st in doc["statements"] if isinstance(st, dict) and st.get("text")]
+    body = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    for ln in body.splitlines():
+        t = spans.normalize(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", ln))
+        if not t or ln.lstrip().startswith("#"):
+            continue
+        rest = t
+        for m_ in sorted(mapped, key=len, reverse=True):
+            rest = rest.replace(m_, " ")
+        if rest.strip(" \t.;,:-*"):
+            ctx.err("CONSTITUTION", "constitution.md", f"unmapped constitution text (no statement in map): {t[:80]!r}")
     for st in doc["statements"]:
         sid = st.get("id", "?")
         w = f"constitution.map.yaml#{sid}"

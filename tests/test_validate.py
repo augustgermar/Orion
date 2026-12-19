@@ -173,6 +173,17 @@ def test_merge_must_union_qualifiers(pack):
     assert "MERGE" in codes(validate_pack(pack))
 
 
+def test_merge_must_preserve_qualifier_kind_and_governs(pack):
+    for field, new in (("kind", "hedge"), ("governs", "reasoning")):
+        def f(rows, field=field, new=new):
+            q = next(q for q in claim(rows, "clm_B00001")["qualifiers"] if q["kind"] == "scope")
+            assert q[field] != new
+            q[field] = new
+        shutil.copy(EX / "claims.jsonl", pack / "claims.jsonl")
+        rewrite_jsonl(pack / "claims.jsonl", f)
+        assert "MERGE" in codes(validate_pack(pack)), field
+
+
 def test_unknown_mention_and_relation_target(pack):
     def f(r):
         c = claim(r, "clm_B00001")
@@ -270,6 +281,42 @@ def test_constitution_map_out_of_sync(pack):
 def test_constitution_over_budget(pack):
     (pack / "constitution.md").write_text((pack / "constitution.md").read_text() + "word " * 7000)
     assert "CONSTITUTION" in codes(validate_pack(pack))
+
+
+def test_constitution_stale_when_qualifier_scope_changes(pack):
+    def f(rows):
+        q = claim(rows, "clm_B00001")["qualifiers"][0]
+        q["scope"] = "some-sources" if q["scope"] != "some-sources" else "always"
+    rewrite_jsonl(pack / "claims.jsonl", f)
+    assert "STALE" in codes(validate_pack(pack))
+
+
+def test_constitution_unmapped_text_fails(pack):
+    md = pack / "constitution.md"
+    md.write_text(md.read_text() + "\n- Always ship on Fridays.\n")
+    assert "CONSTITUTION" in codes(validate_pack(pack))
+
+
+def test_constitution_nonempty_with_empty_map_fails(pack):
+    (pack / "constitution.map.yaml").write_text("statements: []\n")
+    assert "CONSTITUTION" in codes(validate_pack(pack))
+
+
+def test_constitution_headings_and_comments_allowed(pack):
+    md = pack / "constitution.md"
+    md.write_text("<!-- note -->\n## Extra heading\n" + md.read_text())
+    assert codes(validate_pack(pack)) == set()
+
+
+@pytest.mark.parametrize("bad", ["null", "[]", '"str"', "42"])
+@pytest.mark.parametrize("fname", ["claims.jsonl", "mentions.jsonl"])
+def test_non_object_jsonl_is_controlled_error(pack, fname, bad):
+    with (pack / fname).open("a") as fh:
+        fh.write(bad + "\n")
+    issues = validate_pack(pack)  # must not raise
+    assert any(i.code == "SCHEMA" and i.where.startswith(fname) for i in issues)
+    from orion.pack.cli import main
+    assert main(["validate", str(pack)]) == 1
 
 
 def test_state_hash_ignores_derived_noise():

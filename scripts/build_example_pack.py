@@ -186,7 +186,7 @@ stmts = [
 ]
 cmap = {c["id"]: c for c in claims}
 (OUT / "constitution.md").write_text(
-    "# Constitution — Marlowe Quill (fictional example)\n\nThis is a deliberately tiny example; real constitutions target 3-8k tokens (SPEC-v0.1 §4.3).\n\n"
+    "# Constitution — Marlowe Quill (fictional example)\n\n<!-- Deliberately tiny example; real constitutions target 3-8k tokens (SPEC-v0.1 §4.3). -->\n\n"
     + "\n".join(f"- {t}" for _, t, _ in stmts) + "\n")
 (OUT / "constitution.map.yaml").write_text(yaml.safe_dump(dict(statements=[
     dict(id=i, text=t, derived_from=d, confirmed_against={c: claim_state_hash(cmap[c]) for c in d}) for i, t, d in stmts]), sort_keys=False))
