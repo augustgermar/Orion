@@ -1,0 +1,13 @@
+{
+  "chunk_id": "chk_fba43edff86d24eb",
+  "locator": "p.1",
+  "redistributable": true,
+  "source_id": "src_essay2019",
+  "span_end": 129,
+  "span_start": 0,
+  "speakers": [
+    "MARLOWE"
+  ],
+  "text": "Every team I coach runs a retrospective every single week. No exceptions. The ritual is how a team learns; skip it and you drift.",
+  "transcript_hash": "sha256:1b6013fd53e33b01c61cfd8dea47a7720f077e6947d812da2ee8e906d7559bba"
+}

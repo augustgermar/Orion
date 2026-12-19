@@ -342,8 +342,9 @@ def _one_claim(ctx, c, where, cmap, mmap, chunks, sources, persona):
         if "assents" in roles and "asserts" not in roles and "context" not in roles:
             ctx.err("ASSENT", where, "assent evidence must show the context (question) alongside (§4.2)")
     elif c["basis"] == "author-asserted":
-        if not any(sources.get(e["source_id"], {}).get("type") in ("interview",) or e["source_id"] in sources for e in c["evidence"]):
-            ctx.err("BASIS", where, "author-asserted claim must cite its interview/round source")
+        # evidence cites the interview / review-round source; resolution already checked above
+        if not any(sources.get(e["source_id"], {}).get("type") == "interview" for e in c["evidence"]):
+            ctx.warn("BASIS", where, "author-asserted claim does not cite an interview source")
     # --- lifecycle / review / privacy
     if c["lifecycle"] == "superseded":
         if not c["valid_to"]:

@@ -1,0 +1,13 @@
+{
+  "chunk_id": "chk_d9405ff5264e8715",
+  "locator": "00:03:10-00:03:25",
+  "redistributable": true,
+  "source_id": "src_int2022",
+  "span_end": 113,
+  "span_start": 0,
+  "speakers": [
+    "MARLOWE"
+  ],
+  "text": "MARLOWE: What people misread about me is that I never say retros are bad. I say a ceremony has to earn its place.",
+  "transcript_hash": "sha256:64d2a1f3a1addd7e0073559e629c9aea66894a26782b6cbc171e7e4a2e11fb9f"
+}

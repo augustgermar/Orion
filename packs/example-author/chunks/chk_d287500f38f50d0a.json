@@ -1,0 +1,14 @@
+{
+  "chunk_id": "chk_d287500f38f50d0a",
+  "locator": "00:14:32-00:15:10",
+  "redistributable": true,
+  "source_id": "src_pod2022",
+  "span_end": 203,
+  "span_start": 0,
+  "speakers": [
+    "HOST",
+    "MARLOWE"
+  ],
+  "text": "HOST: So should small teams run retros at all or not?\nMARLOWE: I'd say skip them, but only if the team is under five people. Everyone already talks every day, and the ceremony costs more than it returns.",
+  "transcript_hash": "sha256:1b2704303a994a74466f96f382d28ca05e2eadaf4602c244d4edc1c1ac14a66f"
+}

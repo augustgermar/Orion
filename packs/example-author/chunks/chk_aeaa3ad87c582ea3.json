@@ -1,0 +1,13 @@
+{
+  "chunk_id": "chk_aeaa3ad87c582ea3",
+  "locator": "00:22:05-00:22:40",
+  "redistributable": true,
+  "source_id": "src_pod2022",
+  "span_end": 138,
+  "span_start": 0,
+  "speakers": [
+    "MARLOWE"
+  ],
+  "text": "MARLOWE: I used to make every team run weekly retrospectives. I don't anymore. When I started coaching I thought the ritual was the point.",
+  "transcript_hash": "sha256:1b2704303a994a74466f96f382d28ca05e2eadaf4602c244d4edc1c1ac14a66f"
+}

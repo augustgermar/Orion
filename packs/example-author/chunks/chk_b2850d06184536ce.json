@@ -1,0 +1,14 @@
+{
+  "chunk_id": "chk_b2850d06184536ce",
+  "locator": "00:31:00-00:31:12",
+  "redistributable": true,
+  "source_id": "src_pod2022",
+  "span_end": 85,
+  "span_start": 0,
+  "speakers": [
+    "HOST",
+    "MARLOWE"
+  ],
+  "text": "HOST: Feedback of any kind only works once people feel safe, right?\nMARLOWE: Exactly.",
+  "transcript_hash": "sha256:1b2704303a994a74466f96f382d28ca05e2eadaf4602c244d4edc1c1ac14a66f"
+}
