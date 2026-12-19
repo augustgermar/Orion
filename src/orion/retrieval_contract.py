@@ -19,7 +19,9 @@ def retrieve(records: list[dict[str, Any]], query: str, *, allow_unreviewed_quot
     for record in sorted(records, key=lambda item: item["id"]):
         # Privacy is orthogonal to review.  A reviewed/adopted claim can still
         # be author-only or never-surface and must be filtered before retrieval.
-        if record.get("privacy", "public") == "never-surface":
+        # SPEC-v0.1 defaults missing privacy to author-only. Public retrieval
+        # is therefore fail-closed: only an explicit public value may surface.
+        if record.get("privacy") != "public":
             continue
         if record.get("review") in {"rejected", "never-surface"}:
             continue

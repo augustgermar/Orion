@@ -45,3 +45,16 @@ def test_never_surface_privacy_filter_applies_even_to_adopted_claims():
         "citation": {"source_id": "src_000", "locator": "00:00:00"},
     })
     assert all(item["id"] != "clm_000" for item in retrieve(records_with_leak, "feedback"))
+
+
+def test_author_only_default_is_excluded_from_public_retrieval():
+    records_with_private_default = records()
+    records_with_private_default.append({
+        "id": "clm_005",
+        "topic": "feedback",
+        "review": "adopted",
+        "stance": "Author-only personnel details.",
+        "quote": "Author-only personnel details.",
+        "citation": {"source_id": "src_005", "locator": "00:05:00"},
+    })
+    assert all(item["id"] != "clm_005" for item in retrieve(records_with_private_default, "feedback"))
