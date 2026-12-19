@@ -1,0 +1,6 @@
+[
+  {"id": "clm_001", "topic": "feedback", "review": "adopted", "privacy": "public", "stance": "Small teams benefit from lightweight feedback loops.", "quote": "Small teams benefit from lightweight feedback loops.", "citation": {"source_id": "src_001", "locator": "00:01:00"}},
+  {"id": "men_002", "topic": "feedback", "review": "unreviewed", "privacy": "public", "stance": "", "quote": "I have seen small teams improve with lightweight feedback loops.", "citation": {"source_id": "src_002", "locator": "00:02:00"}},
+  {"id": "clm_003", "topic": "feedback", "review": "rejected", "privacy": "public", "stance": "Feedback is always formal.", "quote": "Feedback is always formal.", "citation": {"source_id": "src_003", "locator": "00:03:00"}},
+  {"id": "clm_004", "topic": "feedback", "review": "adopted", "privacy": "never-surface", "stance": "Private personnel details.", "quote": "Private personnel details.", "citation": {"source_id": "src_004", "locator": "00:04:00"}}
+]
