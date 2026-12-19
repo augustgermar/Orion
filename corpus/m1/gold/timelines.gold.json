@@ -1,0 +1,66 @@
+{
+  "schema": "orion-m1-timelines-0.1",
+  "timelines": [
+    {
+      "topic_key": "estimation",
+      "note": "Position change. 2019 'never estimate' -> 2023 'ranges when work touches another team' (explicit change marker). Partial: story points still useless, no-dependency teams still skip. Gold relation is evolution (not reversal): auto-supersede eligible per SPEC 5.3 only if dates precision >= month and both modalities asserted/hedged; the 2023 retrospective mention itself is modality=retrospective and must NOT be used as the superseding side.",
+      "ordered": [
+        {
+          "gold_id": "t19-est",
+          "source_id": "src_m1_talk2019"
+        },
+        {
+          "gold_id": "p21-est",
+          "source_id": "src_m1_pod2021",
+          "relation_to_prev": "refines",
+          "note": "same stance, adds scope/exception qualifiers"
+        },
+        {
+          "gold_id": "i23-ranges",
+          "source_id": "src_m1_int2023",
+          "relation_to_prev": "evolution"
+        }
+      ]
+    },
+    {
+      "topic_key": "design-docs",
+      "ordered": [
+        {
+          "gold_id": "t19-doc",
+          "source_id": "src_m1_talk2019"
+        },
+        {
+          "gold_id": "p21-doc",
+          "source_id": "src_m1_pod2021",
+          "relation_to_prev": "refines",
+          "note": "adds one-page and audience exception qualifiers"
+        },
+        {
+          "gold_id": "i23-doc",
+          "source_id": "src_m1_int2023",
+          "relation_to_prev": "same"
+        }
+      ]
+    },
+    {
+      "topic_key": "on-call",
+      "ordered": [
+        {
+          "gold_id": "t19-oncall",
+          "source_id": "src_m1_talk2019"
+        },
+        {
+          "gold_id": "p21-handoff",
+          "source_id": "src_m1_pod2021",
+          "relation_to_prev": "refines"
+        },
+        {
+          "gold_id": "i23-oncall",
+          "source_id": "src_m1_int2023",
+          "relation_to_prev": "refines",
+          "note": "2023 speculative two-week mention must not supersede"
+        }
+      ]
+    }
+  ]
+}

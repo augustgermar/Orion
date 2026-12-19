@@ -1,0 +1,4 @@
+INES: I am writing this from a train, so forgive the typos. Our office moved across town last month and the coffee is worse.
+INES: Pull requests should be reviewed within one business day. Except for generated code, which can wait.
+INES: I keep a paper notebook next to the keyboard for half-finished thoughts.
+INES: The rule stands: one business day.

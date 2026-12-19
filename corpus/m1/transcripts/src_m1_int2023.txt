@@ -1,0 +1,12 @@
+[00:00:08] INTERVIEWER: You've been vocal about estimation for years. Where do you land today?
+[00:00:20] INES: Somewhere different from where I started, and I should say so plainly. In 2019 I stood in front of a conference room and told people to stop estimating. I used to say never estimate. I was wrong about that, at least as I said it.
+[00:01:15] INES: What I think now is that estimating in ranges is useful when your work touches another team, because the other team has to plan around you. A range, like two to four weeks, is honest. I still think story points are useless, and I still would not turn any estimate into a promise.
+[00:02:40] INTERVIEWER: What changed your mind?
+[00:02:48] INES: Two things. I managed a platform team that other teams depended on, and without ranges they couldn't schedule anything. And I stopped treating the dependency as a political problem. It is a coordination problem. For a team with no dependencies I'd still say skip estimates.
+[00:04:30] INTERVIEWER: What about design docs? Has that view shifted too?
+[00:04:41] INES: No, that one has held. I write a design doc when a change crosses a team boundary, and I skip it when one engineer can revert in a day. If anything I've gotten stricter about keeping it to a page, though that's a preference, not a rule.
+[00:06:10] INTERVIEWER: Some people hear "never estimate" and just repeat it. Do you feel responsible for that?
+[00:06:22] INES: A little. I'd say people hear what they want. I don't think anyone should repeat a slogan from 2019 as if it were my current view. I'd rather be corrected by the work than be consistent.
+[00:07:40] INTERVIEWER: And on-call? Still one week?
+[00:07:49] INES: Still one week for larger teams. I'm less sure about teams of four or five. Maybe I'm wrong, maybe a two week rotation works if you have a good handoff, but I haven't tested it.
+[00:09:00] INTERVIEWER: Thank you for your time.

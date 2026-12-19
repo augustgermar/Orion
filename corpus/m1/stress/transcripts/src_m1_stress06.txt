@@ -1,0 +1,4 @@
+INES: Our office moved across town last month and the coffee is worse. I keep a paper notebook next to the keyboard for half-finished thoughts.
+INES: Pull requests get reviewed within one business day. During a release freeze, review can slip to two days.
+INES: My team ran a small offsite and mostly argued about lunch.
+INES: Once more: one business day.

@@ -1,0 +1,4 @@
+INES: My team ran a small offsite and mostly argued about lunch. I am writing this from a train, so forgive the typos.
+INES: Review pull requests within one business day. That holds as long as the pull request is under four hundred lines.
+INES: Our office moved across town last month and the coffee is worse.
+INES: So that is the rule: one business day.

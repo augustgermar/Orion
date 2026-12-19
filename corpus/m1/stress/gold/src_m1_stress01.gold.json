@@ -1,0 +1,37 @@
+{
+  "source_id": "src_m1_stress01",
+  "schema": "orion-m1-gold-0.1",
+  "synthetic": true,
+  "positions": [
+    {
+      "id": "s01-main",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Review every pull request within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Review every pull request within",
+      "end_snippet": "request within one business day",
+      "qualifiers": []
+    },
+    {
+      "id": "s01-repeat",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Review every pull request within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "To repeat the point: one",
+      "end_snippet": "one business day",
+      "qualifiers": [],
+      "note": "within-source repetition restating the idea with no qualifier"
+    }
+  ],
+  "non_positions": []
+}

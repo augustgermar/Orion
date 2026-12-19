@@ -1,0 +1,166 @@
+{
+  "source_id": "src_m1_talk2019",
+  "schema": "orion-m1-gold-0.1",
+  "positions": [
+    {
+      "id": "t19-est",
+      "topic_key": "estimation",
+      "stance_fragment": "Story-point estimation does not make teams more predictable; stop estimating stories and never turn an estimate into a promised date.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Story-point estimation does not make",
+      "end_snippet": "into a date you promise anyone",
+      "qualifiers": [
+        {
+          "text": "The only exception is a hard external deadline",
+          "kind": "exception",
+          "governs": "stance",
+          "start_snippet": "The only exception is a hard",
+          "end_snippet": "you don't pad the estimate"
+        }
+      ]
+    },
+    {
+      "id": "t19-board",
+      "topic_key": "estimation",
+      "stance_fragment": "A visible board tells the business whether work is moving better than a number.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "The business needs to know whether",
+      "end_snippet": "better than a number",
+      "qualifiers": []
+    },
+    {
+      "id": "t19-status",
+      "topic_key": "estimation",
+      "stance_fragment": "Answer a date request with what shipped this week and what is next.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "here is what we shipped this week",
+      "end_snippet": "take the second answer every time",
+      "qualifiers": [
+        {
+          "text": "that's easier for a team that has built trust",
+          "kind": "hedge",
+          "governs": "stance",
+          "start_snippet": "though I admit that's easier for a",
+          "end_snippet": "team that has built trust"
+        }
+      ]
+    },
+    {
+      "id": "t19-pushback",
+      "topic_key": "estimation",
+      "stance_fragment": "But the business needs dates.",
+      "modality": {
+        "mode": "quoting-other",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "context",
+      "start_snippet": "But the business needs dates",
+      "end_snippet": "But the business needs dates",
+      "qualifiers": [],
+      "note": "Author voices an objection; not a position."
+    },
+    {
+      "id": "t19-doc",
+      "topic_key": "design-docs",
+      "stance_fragment": "Write a design doc when a change crosses a team boundary; skip it when one engineer can revert in a day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Write a design doc when a change",
+      "end_snippet": "just open the pull request",
+      "qualifiers": [
+        {
+          "text": "If one engineer can revert the change in a day",
+          "kind": "condition",
+          "governs": "stance",
+          "start_snippet": "If one engineer can revert",
+          "end_snippet": "change in a day"
+        }
+      ]
+    },
+    {
+      "id": "t19-doclen",
+      "topic_key": "design-docs",
+      "stance_fragment": "Keep design docs to two pages.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "keep it short. Two pages",
+      "end_snippet": "even when the design is big",
+      "qualifiers": []
+    },
+    {
+      "id": "t19-oncall",
+      "topic_key": "on-call",
+      "stance_fragment": "On-call rotations should be one week long, never two.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "on-call rotations should be one week long",
+      "end_snippet": "never two",
+      "qualifiers": [
+        {
+          "text": "teams of more than six people",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "That's for teams of more than",
+          "end_snippet": "more than six people"
+        }
+      ],
+      "reasoning_fragment": "Two weeks wears people down, and the second week is where mistakes happen."
+    },
+    {
+      "id": "t19-joke",
+      "topic_key": "estimation",
+      "stance_fragment": "Never believe an engineer's 3am 'fixed in five minutes' estimate.",
+      "modality": {
+        "mode": "humorous",
+        "marker_text": "That's a joke, to be clear"
+      },
+      "speaker": "INES",
+      "speaker_role": "context",
+      "start_snippet": "it'll be fixed in five minutes",
+      "end_snippet": "Never believe it",
+      "qualifiers": []
+    }
+  ],
+  "non_positions": [
+    {
+      "start_snippet": "Thanks for having me",
+      "end_snippet": "looks like planning and is actually theater",
+      "reason": "opening remarks",
+      "speaker": "INES"
+    },
+    {
+      "start_snippet": "Thank you. I think we have",
+      "end_snippet": "a few minutes for questions",
+      "reason": "closing",
+      "speaker": "INES"
+    }
+  ]
+}

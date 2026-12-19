@@ -1,0 +1,156 @@
+{
+  "source_id": "src_m1_pod2021",
+  "schema": "orion-m1-gold-0.1",
+  "positions": [
+    {
+      "id": "p21-est",
+      "topic_key": "estimation",
+      "stance_fragment": "Teams should stop estimating stories; story points do not predict anything.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I still tell teams to stop",
+      "end_snippet": "to stop estimating stories",
+      "qualifiers": [
+        {
+          "text": "this applies to product teams that ship continuously",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "this applies to product teams that",
+          "end_snippet": "ship continuously"
+        },
+        {
+          "text": "If you are building something with a fixed launch, like hardware",
+          "kind": "exception",
+          "governs": "stance",
+          "start_snippet": "If you are building something with",
+          "end_snippet": "I wouldn't say it so flatly"
+        }
+      ]
+    },
+    {
+      "id": "p21-doc",
+      "topic_key": "design-docs",
+      "stance_fragment": "Write a one-page design doc when a change crosses a team boundary; skip it for anything one engineer can revert in a day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I'd write a one-page doc when",
+      "end_snippet": "I'd skip it",
+      "qualifiers": [
+        {
+          "text": "Dana's team might be an exception if their changes are all expensive to reverse",
+          "kind": "audience",
+          "governs": "stance",
+          "start_snippet": "Dana's team might be an exception",
+          "end_snippet": "expensive to reverse"
+        }
+      ]
+    },
+    {
+      "id": "p21-prop",
+      "topic_key": "design-docs",
+      "stance_fragment": "A design doc should be proportional to the change.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "What I say is that a doc",
+      "end_snippet": "should be proportional",
+      "qualifiers": []
+    },
+    {
+      "id": "p21-assent",
+      "topic_key": "on-call",
+      "stance_fragment": "Rotations of one week, and no longer than that.",
+      "modality": {
+        "mode": "assents-to-other",
+        "marker_text": "Exactly"
+      },
+      "speaker": "INES",
+      "speaker_role": "assents",
+      "start_snippet": "Exactly",
+      "end_snippet": "Exactly",
+      "qualifiers": [],
+      "note": "Assent to HOST's question; HOST turn is the context."
+    },
+    {
+      "id": "p21-handoff",
+      "topic_key": "on-call",
+      "stance_fragment": "One-week rotations give a clean Monday handoff; two weeks carries a stale mental model.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "the reason I like one week",
+      "end_snippet": "stale mental model into the second week",
+      "qualifiers": []
+    },
+    {
+      "id": "p21-hypo",
+      "topic_key": "on-call",
+      "stance_fragment": "With unlimited people, run follow-the-sun so nobody is paged at night.",
+      "modality": {
+        "mode": "hypothetical",
+        "marker_text": "Hypothetically"
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Hypothetically, if I had unlimited people",
+      "end_snippet": "nobody paged at night",
+      "qualifiers": [
+        {
+          "text": "That's a fantasy for most teams",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "That's a fantasy for most teams",
+          "end_snippet": "build the process around it"
+        }
+      ]
+    },
+    {
+      "id": "p21-date",
+      "topic_key": "estimation",
+      "stance_fragment": "Report what shipped and what is next; do not repeat a planning-meeting number as a promise.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Tell them what shipped this week",
+      "end_snippet": "repeat it as a promise",
+      "qualifiers": []
+    }
+  ],
+  "non_positions": [
+    {
+      "start_snippet": "This episode is brought to you by FlowBoard",
+      "end_snippet": "SHIP for twenty percent off",
+      "reason": "sponsor-read",
+      "speaker": "HOST"
+    },
+    {
+      "start_snippet": "Ines says design docs are a waste",
+      "end_snippet": "what do you say to that",
+      "reason": "reading-aloud (listener email)",
+      "speaker": "HOST"
+    },
+    {
+      "start_snippet": "And honestly, I think teams should",
+      "end_snippet": "we were both talking at once there",
+      "reason": "low-speaker-confidence (conf 0.61, overlap 0.34)",
+      "speaker": "INES"
+    }
+  ]
+}

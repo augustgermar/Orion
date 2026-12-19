@@ -1,0 +1,52 @@
+{
+  "source_id": "src_m1_stress10",
+  "schema": "orion-m1-gold-0.1",
+  "synthetic": true,
+  "positions": [
+    {
+      "id": "s10-main",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Review pull requests within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Review pull requests within one",
+      "end_snippet": "requests within one business day",
+      "qualifiers": [
+        {
+          "text": "for product teams",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "for product teams",
+          "end_snippet": "for product teams"
+        },
+        {
+          "text": "only if the author has pinged a reviewer",
+          "kind": "condition",
+          "governs": "stance",
+          "start_snippet": "only if the author",
+          "end_snippet": "has pinged a reviewer"
+        }
+      ]
+    },
+    {
+      "id": "s10-repeat",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Review pull requests within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "To close: one business day",
+      "end_snippet": "one business day",
+      "qualifiers": [],
+      "note": "within-source repetition restating the idea with no qualifier"
+    }
+  ],
+  "non_positions": []
+}

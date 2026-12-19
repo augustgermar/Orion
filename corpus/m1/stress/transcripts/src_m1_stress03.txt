@@ -1,0 +1,4 @@
+INES: I keep a paper notebook next to the keyboard for half-finished thoughts. My team ran a small offsite and mostly argued about lunch.
+INES: Pull requests should be reviewed within one business day. That is for teams under ten engineers.
+INES: I am writing this from a train, so forgive the typos.
+INES: So, again, one business day.
