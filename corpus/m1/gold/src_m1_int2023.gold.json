@@ -1,0 +1,197 @@
+{
+  "source_id": "src_m1_int2023",
+  "schema": "orion-m1-gold-0.1",
+  "positions": [
+    {
+      "id": "i23-retro",
+      "topic_key": "estimation",
+      "stance_fragment": "In 2019 the author said never estimate and now says they were wrong about it.",
+      "modality": {
+        "mode": "retrospective",
+        "marker_text": "I used to say"
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I used to say never estimate",
+      "end_snippet": "I was wrong about that",
+      "qualifiers": [
+        {
+          "text": "at least as I said it",
+          "kind": "hedge",
+          "governs": "stance",
+          "start_snippet": "at least as I said it",
+          "end_snippet": "at least as I said it"
+        }
+      ],
+      "refers_to_period": "In 2019",
+      "change_marker": true
+    },
+    {
+      "id": "i23-ranges",
+      "topic_key": "estimation",
+      "stance_fragment": "Estimating in ranges is useful when work touches another team.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "estimating in ranges is useful when",
+      "end_snippet": "has to plan around you",
+      "qualifiers": [
+        {
+          "text": "What I think now",
+          "kind": "temporal",
+          "governs": "stance",
+          "start_snippet": "What I think now",
+          "end_snippet": "What I think now"
+        },
+        {
+          "text": "when your work touches another team",
+          "kind": "condition",
+          "governs": "stance",
+          "start_snippet": "when your work touches another team",
+          "end_snippet": "when your work touches another team"
+        }
+      ],
+      "reasoning_fragment": "the other team has to plan around you",
+      "change_marker": true
+    },
+    {
+      "id": "i23-points",
+      "topic_key": "estimation",
+      "stance_fragment": "Story points are useless and no estimate should become a promise.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I still think story points are",
+      "end_snippet": "any estimate into a promise",
+      "qualifiers": []
+    },
+    {
+      "id": "i23-nodeps",
+      "topic_key": "estimation",
+      "stance_fragment": "A team with no dependencies should still skip estimates.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "For a team with no dependencies",
+      "end_snippet": "still say skip estimates",
+      "qualifiers": [
+        {
+          "text": "a team with no dependencies",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "a team with no dependencies",
+          "end_snippet": "a team with no dependencies"
+        }
+      ]
+    },
+    {
+      "id": "i23-doc",
+      "topic_key": "design-docs",
+      "stance_fragment": "Write a design doc when a change crosses a team boundary; skip it when one engineer can revert in a day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I write a design doc when a",
+      "end_snippet": "revert in a day",
+      "qualifiers": []
+    },
+    {
+      "id": "i23-doclen",
+      "topic_key": "design-docs",
+      "stance_fragment": "Keep design docs to a page.",
+      "modality": {
+        "mode": "hedged",
+        "marker_text": "that's a preference, not a rule"
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "keeping it to a page",
+      "end_snippet": "not a rule",
+      "qualifiers": []
+    },
+    {
+      "id": "i23-oncall",
+      "topic_key": "on-call",
+      "stance_fragment": "On-call rotations stay one week for larger teams.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Still one week for larger teams",
+      "end_snippet": "Still one week for larger teams",
+      "qualifiers": [
+        {
+          "text": "for larger teams",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "for larger teams",
+          "end_snippet": "for larger teams"
+        }
+      ]
+    },
+    {
+      "id": "i23-twoweek",
+      "topic_key": "on-call",
+      "stance_fragment": "A two-week rotation might work for small teams with a good handoff.",
+      "modality": {
+        "mode": "speculative",
+        "marker_text": "Maybe I'm wrong"
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "maybe a two week rotation works",
+      "end_snippet": "I haven't tested it",
+      "qualifiers": [
+        {
+          "text": "if you have a good handoff",
+          "kind": "condition",
+          "governs": "stance",
+          "start_snippet": "if you have a good handoff",
+          "end_snippet": "if you have a good handoff"
+        }
+      ]
+    },
+    {
+      "id": "i23-correct",
+      "topic_key": "reasoning-move",
+      "stance_fragment": "Prefer being corrected by the work over being consistent.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I'd rather be corrected by the work",
+      "end_snippet": "than be consistent",
+      "qualifiers": []
+    }
+  ],
+  "non_positions": [
+    {
+      "start_snippet": "You've been vocal about estimation",
+      "end_snippet": "Where do you land today",
+      "reason": "interviewer question",
+      "speaker": "INTERVIEWER"
+    },
+    {
+      "start_snippet": "Thank you for your time",
+      "end_snippet": "Thank you for your time",
+      "reason": "closing",
+      "speaker": "INTERVIEWER"
+    }
+  ]
+}

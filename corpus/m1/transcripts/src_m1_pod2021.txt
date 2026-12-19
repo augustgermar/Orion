@@ -1,0 +1,14 @@
+[00:00:10 conf=0.98 overlap=0.00] HOST: Welcome back to Shipping Notes. My guest this week is Ines Calder, who has been coaching engineering teams for about a decade.
+[00:00:24 conf=0.97 overlap=0.01] HOST: This episode is brought to you by FlowBoard, the planning tool for teams who love planning. Use the code SHIP for twenty percent off your first year.
+[00:00:41 conf=0.96 overlap=0.01] HOST: Ines, you've said before that teams should stop estimating. Do you still stand by that?
+[00:00:55 conf=0.96 overlap=0.02] INES: I do. I think story points don't predict anything, and I still tell teams to stop estimating stories. The one thing I'd add is that this applies to product teams that ship continuously. If you are building something with a fixed launch, like hardware, the calculus changes and I wouldn't say it so flatly.
+[00:02:30 conf=0.97 overlap=0.01] HOST: A listener named Dana wrote in. I'll read it. "Ines says design docs are a waste of time. Our team writes one for every ticket and we ship faster than anyone." Dana, what do you say to that?
+[00:03:05 conf=0.95 overlap=0.03] INES: First, I never said design docs are a waste of time. What I say is that a doc should be proportional. I'd write a one-page doc when a change crosses a team boundary, and for anything a single engineer can revert in a day, I'd skip it. Dana's team might be an exception if their changes are all expensive to reverse.
+[00:05:00 conf=0.94 overlap=0.02] HOST: Let's talk on-call. So rotations of one week, and no longer than that?
+[00:05:12 conf=0.93 overlap=0.04] INES: Exactly.
+[00:05:20 conf=0.61 overlap=0.34] INES: And honestly, I think teams should, well, [crosstalk] never mind, we were both talking at once there.
+[00:05:41 conf=0.95 overlap=0.02] INES: What I mean is the reason I like one week is the handoff. You get a clean handoff on Monday, and two weeks means you carry a stale mental model into the second week.
+[00:06:44 conf=0.96 overlap=0.01] HOST: If you were designing the perfect rotation, what would it look like?
+[00:06:55 conf=0.95 overlap=0.02] INES: Hypothetically, if I had unlimited people, I'd do follow-the-sun with nobody paged at night. That's a fantasy for most teams, so I wouldn't build the process around it.
+[00:08:10 conf=0.97 overlap=0.01] HOST: Last question. Any advice for a manager who asks their team for a date?
+[00:08:19 conf=0.96 overlap=0.01] INES: Tell them what shipped this week and what is next. Please, don't take a number from a planning meeting and repeat it as a promise.
