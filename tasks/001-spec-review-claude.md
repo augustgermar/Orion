@@ -1,7 +1,7 @@
 # Task: Claude spec review (pack + distiller)
 Goal: adversarial review per brief-claude.md
 Acceptance criteria: numbered objections with severity + fix; open questions 5,6 answered
-Status: in-progress
+Status: in-review
 Assigned: Claude
 Branch: review/claude-spec
 ## Checklist
@@ -11,7 +11,7 @@ Branch: review/claude-spec
 - [x] Distiller claim-proposal schema + prompt (reviews/claude/)
 - [x] Answer OQ5 and OQ6
 - [x] Run checks (JSON validity of schema examples)
-- [ ] Push + open PR (do not merge)
+- [x] Push + open PR (do not merge): https://github.com/augustgermar/Orion/pull/2
 - [ ] Review delivered
 ## Decisions made
 - Review unit = canonical claim cluster; mentions split from claims (review.md #2). Flagged [ARCH] for August.
