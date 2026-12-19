@@ -7,7 +7,7 @@ Acceptance criteria:
 - [ ] Review queue includes deterministic canaries and reports catch rate to the author.
 - [ ] Review-time instrumentation records dwell, expansion, sessions, queue burn-down, and budget signals.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
-- [ ] Relevant tests pass; branch is pushed; PR opened against main; no merge.
+- [x] Relevant tests pass (`python -m pytest -q`: 67 passed); branch is pushed; PR #11 remains open against main; no merge.
 Status: in-review
 Assigned: Codex
 Branch: m1/clustering-review
@@ -29,5 +29,5 @@ Corpus provenance: imported verbatim from `origin/m1/ingest-extraction` (PR #12)
 
 Handoff note (update before ending any session)
 Done: Implemented deterministic clustering, timeline gating, review queue/CLI, canaries, instrumentation, imported the shared PR #12 corpus, and added issue #10 coverage for the three transcripts, position change, and 20-mention stress case.
-Next: Run the complete relevant suite, checkpoint commit, push `m1/clustering-review`, and update PR #11; do not merge.
+Next: Cross-provider review of PR #11; do not merge by author.
 Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this is documented in `corpus/m1/README.md` and PR #12's task state.
