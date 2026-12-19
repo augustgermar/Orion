@@ -1,6 +1,6 @@
 # Task: #9 — M1 slice 1: ingest + mention extraction
 Goal: SPEC-v0.1 §5.1–§5.3 (first slice). Ingest transcript files against `sources.yaml` (manifest + rights gate), deterministic context-preserving segmentation, mention extraction with deterministic anchor resolution against pinned transcripts, extraction audit log, coverage report (skipped chunks + anchor-resolution metrics). Create the shared M1 test corpus (also consumed by issue #10).
-Status: in-progress (PR #12 changes requested; fixing anchor ambiguity)
+Status: in-review (fix pushed; awaiting re-adjudication)
 Assigned: Claude (Sonnet 5.5)
 Branch: m1/ingest-extraction (PR against main; do NOT merge — Thufir merges after cross-provider review)
 
@@ -61,8 +61,9 @@ Unsure: (1) August to confirm synthetic repo-authored fixtures are acceptable fo
 
 ## Adjudication round 2 (PR #12, reviewed SHA a7ccb0f)
 - Codex blocking finding + Thufir REQUEST CHANGES: `anchors.resolve('Start middle End later End','Start','End')` returned ok=True (0,16) because the per-start `break` accepted the first end match. Repeated end snippets must be ambiguous.
-- [ ] Remove per-start `break` in anchors.resolve; enumerate all valid (start,end) pairs, reject if >1 distinct span
-- [ ] Regression test in tests/test_ingest.py
-- [ ] Full pytest + reviews/claude/check.py, push, leave PR for re-adjudication (do NOT merge)
+- [x] Remove per-start `break` in anchors.resolve; enumerate all valid (start,end) pairs, reject if >1 distinct span
+- [x] Regression test in tests/test_ingest.py
+- [x] Full pytest + reviews/claude/check.py, push, leave PR for re-adjudication (do NOT merge)
 - Decision: keep pair validity rule (`e0>=s0 and e1>=s1`) and ambiguity-before-span-cap ordering unchanged.
-- Handoff (checkpoint): fix not yet applied.
+- Test: `test_repeated_end_snippet_is_ambiguous_not_first_match` (the reported repro => ambiguous-anchor; a repeated end valid only once still resolves). pytest 119 passed; check.py OK.
+- Handoff: fix done and pushed; PR #12 awaits Thufir re-adjudication. Do not merge. No open items beyond the prior Next/Unsure list.

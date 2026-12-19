@@ -65,7 +65,6 @@ def resolve(chunk_text: str, start_snippet: str, end_snippet: str, *, max_span_c
         for e0, e1 in ends:
             if e0 >= s0 and e1 >= s1:
                 cands.add((s0, e1))
-                break
     if not cands:
         return AnchorResult(False, reason="end-before-start")
     if len(cands) > 1:

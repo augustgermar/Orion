@@ -196,3 +196,12 @@ def test_anchor_offsets_and_span_cap():
     assert not anchors.resolve("a " + "w " * 600 + "z", "a", "z").ok
     # a repeated start disambiguated by nothing is ambiguous, but a single span is fine when start==end snippet
     assert anchors.resolve("say it. say it.", "say it", "say it").reason == "ambiguous-anchor"
+
+
+def test_repeated_end_snippet_is_ambiguous_not_first_match():
+    # regression (PR #12): unique start + repeated end must not resolve to the first end
+    r = anchors.resolve("Start middle End later End", "Start", "End")
+    assert (r.ok, r.reason) == (False, "ambiguous-anchor")
+    # repeated end that is only valid once (the first precedes the start) stays resolvable
+    r = anchors.resolve("End x Start middle End", "Start", "End")
+    assert r.ok and "End x Start middle End"[r.start:r.end] == "Start middle End"
