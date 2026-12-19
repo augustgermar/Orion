@@ -18,7 +18,8 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - [x] Research and compare candidates.
 - [x] Update implementation/documentation as needed.
 - [x] Validate and review diff.
-- [ ] Checkpoint commits, push, and open PR.
+- [x] Checkpoint commits, push, and open PR.
+- [x] Address Thufir's documentation adjudication: PR body, repository ADR, concrete GGUF digest, hosted TTS candidate, and cross-review handoff.
 
 ## Decisions
 
@@ -39,9 +40,12 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - Exact “latest” revisions from mutable model `main` refs are not acceptable as pins; the full resolved commit and artifact hash must be captured when a lockfile/profile is implemented.
 - A single model cannot be the normative embedding and generation baseline: §6.5 explicitly keeps embedding independent and fidelity approval deployment-specific.
 - Piper cannot be recommended by repository license alone because voice-specific dataset terms vary.
+- The Qwen GGUF SHA-256 is from Hugging Face LFS metadata for the pinned artifact; the binary was not downloaded locally, so the pin remains provisional until independently verified.
+- Hosted TTS is concretely named as ElevenLabs Professional Voice Cloning with `eleven_multilingual_v2`; this is a provider candidate only, with consent/deletion/revocation gates and no adoption decision.
 
 ## Files touched
 
+- `DECISIONS.md`
 - `tasks/005-m0-models.md`
 
 ## Candidate evidence
@@ -51,7 +55,9 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - Qwen3 pinned metadata revision: <https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/4722bf3abe8e7d738b55024485bca8fd9e9be658/Qwen_Qwen3-30B-A3B.json>.
 - Kokoro-82M model card: <https://huggingface.co/hexgrad/Kokoro-82M> (Apache-2.0 weights; 82M; release history and dependency notes).
 - Piper voice provenance warning: <https://github.com/Rotem12/piper-voices/releases> (voice-specific terms and pinned upstream examples).
+- Qwen GGUF tree/LFS metadata: <https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/tree/e4f67a52d4bd1ea8fa6a5da13e415a9c177aa723> (artifact size and SHA-256).
+- ElevenLabs voice cloning and privacy: <https://elevenlabs.io/docs/eleven-creative/voices/voice-cloning/> and <https://elevenlabs.io/privacy-policy>.
 
 ## Handoff note
 
-Read, research, and validation complete. `git diff --check` passes; the available Python checker is dependency-blocked by missing `jsonschema`. Branch pushed and PR opened: <https://github.com/augustgermar/Orion/pull/8>. Cross-provider review should decide whether to adopt these as M2 reference profiles; implementation must still capture artifact hashes, benchmark on the target Mac Studio, and perform the required fidelity/voice consent gates. PR remains unmerged by design.
+Read, research, and validation complete. `git diff --check` passes; the available Python checker is dependency-blocked by missing `jsonschema`. ADR and PR-body remediation are in progress on `m0/model-candidates`; the Qwen digest is a metadata pin pending independent download verification. Request Claude cross-review after push. August's adoption decision remains separate; PR must remain unmerged.
