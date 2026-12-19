@@ -1,14 +1,15 @@
 # Task: issue #10 — M1 clustering + review CLI instrumentation
 Goal: Build deterministic mention clustering into canonical claims, qualifier-union semantics, tiered review actions, position timelines, canaries, and §5.4 review-time instrumentation.
 Acceptance criteria:
-- [ ] Mention clustering produces canonical claims with qualifier union and variance flags.
-- [ ] Tiered review CLI supports adopt/edit/reject with author/editor role limits.
-- [ ] Position-timeline supersession view and confirmation are available.
-- [ ] Review queue includes deterministic canaries and reports catch rate to the author.
-- [ ] Review-time instrumentation records dwell, expansion, sessions, queue burn-down, and budget signals.
+- [x] Mention clustering produces schema-shaped canonical claims with qualifier union and post-collection scope/variance flags, speaker role/confidence, and derived recency.
+- [x] Tiered review CLI persists adopt/edit/reject with selectable author/editor roles, edit payloads, dwell and expansion telemetry.
+- [x] Position timelines gate supersession to ordered distinct month/day author assertions and expose confirmation fingerprints.
+- [x] Review queue uses generated perturbed copies at 3–5%; canaries never mutate claims or enter packs.
+- [x] Review-time instrumentation records dwell by tier, expansion rate, queue burn-down, compression, and budget signals.
+- [x] `reviews/events.jsonl` is append-only, generation/timestamped, and edit events retain prior versions.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
 - [x] Relevant tests pass (`python -m pytest -q`: 67 passed); branch is pushed; PR #11 remains open against main; no merge.
-Status: in-review
+Status: implementation complete; awaiting cross-provider re-review
 Assigned: Codex
 Branch: m1/clustering-review
 ## Checklist
@@ -21,6 +22,9 @@ Branch: m1/clustering-review
 ## Decisions made
 - Use a small dependency-free Python API with JSONL-friendly records and deterministic IDs/order.
 - Keep review events append-only and separate from claim snapshots.
+- Canaries are isolated perturbed copies; tiny queues omit them rather than inflating the 3–5% rate.
+- Supersession is conservative: only distinct ordered month/day author assertions without retrospective references auto-supersede; ambiguous, hypothetical, and equal/missing-date cases remain for author review.
+- Timeline confirmation is keyed by deterministic fingerprint.
 ## Dead ends tried
 - None.
 ## Files touched
@@ -29,5 +33,5 @@ Corpus provenance: imported verbatim from `origin/m1/ingest-extraction` (PR #12)
 
 Handoff note (update before ending any session)
 Done: Implemented deterministic clustering, timeline gating, review queue/CLI, canaries, instrumentation, imported the shared PR #12 corpus, and added issue #10 coverage for the three transcripts, position change, and 20-mention stress case.
-Next: Cross-provider review of PR #11; do not merge by author.
+Next: Run the full project checker and request Claude/Thufir cross-provider re-review; do not merge by author.
 Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this is documented in `corpus/m1/README.md` and PR #12's task state.

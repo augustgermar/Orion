@@ -7,13 +7,17 @@ def _now(): return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
 class ReviewQueue:
  def __init__(self,claims,*,actor='author',canary_rate=.04,seed=10,budget_hours=20,generation=1):
   if actor not in {'author','editor'}: raise ReviewError('actor must be author or editor')
-  self.claims=list(claims); self.actor=actor; self.events=[]; self.budget_hours=budget_hours; self.generation=generation; self.canaries=[]; rng=random.Random(seed)
+  self.claims=list(claims); self.actor=actor; self.events=[]; self.canary_events=[]; self.budget_hours=budget_hours; self.generation=generation; self.canaries=[]; rng=random.Random(seed)
   n=round(len(self.claims)*min(.05,max(.03,canary_rate))) if len(self.claims)>=20 else 0
   for c in rng.sample(self.claims,n):
    x=copy.deepcopy(c); x['id']='canary_'+x['id']; x['stance']=x['stance'][::-1]; x['canary_expected']='reject'; self.canaries.append(x)
  def start_session(self,session_id,*,started_at=None): self.session={'session_id':session_id,'started_at':started_at or _now(),'decisions':0}
  def decide(self,claim_id,action,*,dwell_seconds=0,evidence_expanded=False,note='',edit=None):
   c=next((x for x in self.claims if x['id']==claim_id),None)
+  if c is None:
+   canary=next((x for x in self.canaries if x['id']==claim_id),None)
+   if canary is not None:
+    caught=action=='reject'; self.canary_events.append({'claim_id':claim_id,'action':action,'caught':caught,'timestamp':_now()}); return canary
   if c is None or action not in {'adopt','edit','reject'}: raise ReviewError('unknown claim or action')
   if self.actor=='editor' and action in {'adopt','edit'} and c.get('type') in {'position','framework','advice-pattern'}: raise ReviewError('editor cannot adopt or edit author positions')
   before=copy.deepcopy(c)
@@ -31,7 +35,7 @@ class ReviewQueue:
  def report(self):
   d=len(self.events); by={}
   for e in self.events: by.setdefault(e.get('tier','unknown'),[]).append(e['dwell_seconds'])
-  return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'budget_hours':self.budget_hours,'canary_count':len(self.canaries),'slow_down_prompt':False}
+  rate=sum(e['caught'] for e in self.canary_events)/(len(self.canary_events) or 1); return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'budget_hours':self.budget_hours,'canary_count':len(self.canaries),'canary_catch_rate':rate if self.canaries else 1.0,'slow_down_prompt':bool(self.canary_events and rate<1)}
  def write_events(self,path):
   p=Path(path); p.parent.mkdir(parents=True,exist_ok=True)
   with p.open('a') as f:
