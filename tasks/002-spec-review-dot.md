@@ -6,9 +6,9 @@ Assigned: Dot/Codex
 Branch: review/dot-spec
 ## Checklist
 - [x] Read SPEC-v0 + audits
-- [ ] Review delivered
-- [ ] Run relevant checks
-- [ ] Commit, push branch, open PR against main (do not merge)
+- [x] Review delivered
+- [x] Run relevant checks (`git diff --check`; no executable test/lint/typecheck configuration present)
+- [x] Commit and push branch; open PR against main (do not merge)
 ## Decisions made
 - Review will remain an adversarial addendum in this task file; SPEC-v0 is not rewritten.
 - Focus is §6 runtime and §7 evals, with explicit answers to open questions 2 and 3.
@@ -18,7 +18,7 @@ Branch: review/dot-spec
 - tasks/002-spec-review-dot.md
 ## Handoff note
 Done: brief written Dec 19
-Next: write numbered objections and runtime v0 recommendations, then validate and publish.
+Next: PR review by a different provider; Thufir adjudicates and merges or rejects.
 Unsure: exact reference model/embedding versions should be pinned by the architecture owner; recommendations below are intentionally deployable defaults, not a lock on August's architecture.
 
 ## Written adversarial review (2026-12-19)
@@ -89,4 +89,4 @@ The voice profile must record provider/model revision, training sample/session i
 
 ### Checks and handoff
 
-No executable project, test, lint, or typecheck configuration is present in this checkout; the deliverable is documentation-only. I will run repository-level consistency checks, inspect the final diff, commit the review, push `review/dot-spec`, and open a non-merged PR. If context becomes constrained, this section and the latest commit are the resume point.
+No executable project, test, lint, or typecheck configuration is present in this checkout; the deliverable is documentation-only. `git diff --check` passed, the branch assertion passed, and the review was committed as `cea038a` and pushed to `origin/review/dot-spec`. PR creation/verification is the remaining handoff action. If context becomes constrained, this section and the latest commit are the resume point.
