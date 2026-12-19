@@ -1,6 +1,6 @@
 # Task: #9 — M1 slice 1: ingest + mention extraction
 Goal: SPEC-v0.1 §5.1–§5.3 (first slice). Ingest transcript files against `sources.yaml` (manifest + rights gate), deterministic context-preserving segmentation, mention extraction with deterministic anchor resolution against pinned transcripts, extraction audit log, coverage report (skipped chunks + anchor-resolution metrics). Create the shared M1 test corpus (also consumed by issue #10).
-Status: in-review
+Status: in-progress (PR #12 changes requested; fixing anchor ambiguity)
 Assigned: Claude (Sonnet 5.5)
 Branch: m1/ingest-extraction (PR against main; do NOT merge — Thufir merges after cross-provider review)
 
@@ -58,3 +58,11 @@ Branch: m1/ingest-extraction (PR against main; do NOT merge — Thufir merges af
 Done: everything in the acceptance criteria; `pytest` 118 passed, `reviews/claude/check.py` OK; branch pushed; PR opened (not merged).
 Next (follow-ups, not in this slice): real-model run of `AnthropicExtractor` on the corpus and a gold-vs-model recall/qualifier-recall script; diarization/enrollment + audio sources (this slice is transcript files only); RSS/YouTube adapters; pack-side summary wiring (hash-tree root is written to `.orion/audit/summary.*.json`, not yet merged into a pack's `sources.yaml`/CHANGELOG); holdout sources are ingested with a warning but not yet fenced from mention output; optional deterministic stance-vs-span lexical sanity check (stance_fragment is model-authored and currently unchecked beyond schema).
 Unsure: (1) August to confirm synthetic repo-authored fixtures are acceptable for "three authorized transcripts" or supply real ones; (2) thresholds (conf 0.8 / overlap 0.2, window 12k chars, chunk 1.5k chars) are unmeasured defaults; (3) `speaker` for non-author context mentions uses the manifest `person` name, author turns use the literal "author" as in the example pack.
+
+## Adjudication round 2 (PR #12, reviewed SHA a7ccb0f)
+- Codex blocking finding + Thufir REQUEST CHANGES: `anchors.resolve('Start middle End later End','Start','End')` returned ok=True (0,16) because the per-start `break` accepted the first end match. Repeated end snippets must be ambiguous.
+- [ ] Remove per-start `break` in anchors.resolve; enumerate all valid (start,end) pairs, reject if >1 distinct span
+- [ ] Regression test in tests/test_ingest.py
+- [ ] Full pytest + reviews/claude/check.py, push, leave PR for re-adjudication (do NOT merge)
+- Decision: keep pair validity rule (`e0>=s0 and e1>=s1`) and ambiguity-before-span-cap ordering unchanged.
+- Handoff (checkpoint): fix not yet applied.
