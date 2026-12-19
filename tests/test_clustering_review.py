@@ -1,5 +1,9 @@
 from orion.distill.cluster import cluster_mentions, position_timelines
 from orion.distill.review import ReviewQueue, ReviewError
+import json
+from pathlib import Path
+
+CORPUS = Path(__file__).parents[1] / "corpus" / "m1"
 
 def mention(i, source, stance="Remote work works", qualifier=None, date="2024-01", mode="asserted"):
     return {"id": f"men_{i:06d}", "topic_key": "work", "stance_fragment": stance,
@@ -32,3 +36,34 @@ def test_editor_cannot_adopt_position():
     try: q.decide(claims[0]["id"], "adopt")
     except ReviewError: pass
     else: raise AssertionError("editor adopted a position")
+
+def test_issue10_shared_corpus_has_three_authorized_transcripts_and_position_change():
+    manifest = (CORPUS / "sources.yaml").read_text()
+    source_ids = {line.removeprefix("  id: ") for line in manifest.splitlines() if line.startswith("  id:")}
+    assert source_ids == {"src_m1_talk2019", "src_m1_pod2021", "src_m1_int2023"}
+    assert all((CORPUS / "transcripts" / f"{source_id}.txt").exists() for source_id in source_ids)
+
+    timeline = json.loads((CORPUS / "gold" / "timelines.gold.json").read_text())
+    estimation = next(t for t in timeline["timelines"] if t["topic_key"] == "estimation")
+    assert [item["source_id"] for item in estimation["ordered"]] == [
+        "src_m1_talk2019", "src_m1_pod2021", "src_m1_int2023"
+    ]
+    assert estimation["ordered"][-1]["relation_to_prev"] == "evolution"
+
+def test_issue10_stress_corpus_clusters_all_repeated_mentions_deterministically():
+    variants = json.loads((CORPUS / "stress" / "variants.json").read_text())["variants"]
+    mentions = []
+    for i, variant in enumerate(variants):
+        for repeat in range(2):
+            item = mention(i * 2 + repeat, variant["source_id"],
+                           stance="Review pull requests within one business day.",
+                           date=variant["date"], mode=variant["mode"])
+            item["qualifiers"] = [dict(q, governs="stance") for q in variant["qualifiers"]]
+            mentions.append(item)
+    claims = cluster_mentions(mentions)
+    assert len(claims) == 1
+    assert claims[0]["mention_count"] == 20
+    assert claims[0]["source_spread"] == 10
+    assert claims[0]["qualifier_variance"] is True
+    assert len(claims[0]["qualifiers"]) == 9
+    assert claims[0]["id"].startswith("clm_")
