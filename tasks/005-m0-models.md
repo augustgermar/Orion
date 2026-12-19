@@ -10,7 +10,7 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 - [x] Recommend pinned embedding, local-generation, and TTS profiles with exact revisions where practical.
 - [x] Record license, approximate size, speed/quality notes, platform fit, and explicit uncertainty for each profile.
 - [x] Keep recommendations behind existing provider-neutral interfaces; do not rewrite governing architecture.
-- [ ] Run relevant checks, commit work, push `m0/model-candidates`, and open a PR against `main` (do not merge).
+- [x] Run relevant checks, commit work, push `m0/model-candidates`, and open a PR against `main` (do not merge).
 
 ## Checklist
 
@@ -54,4 +54,4 @@ Name pinned embedding, local-generation, and TTS candidate profiles before M2 wh
 
 ## Handoff note
 
-Read, research, and validation complete. `git diff --check` passes; the available Python checker is dependency-blocked by missing `jsonschema`. The branch is ready for push and PR creation. Cross-provider review should decide whether to adopt these as M2 reference profiles; implementation must still capture artifact hashes, benchmark on the target Mac Studio, and perform the required fidelity/voice consent gates. Do not merge.
+Read, research, and validation complete. `git diff --check` passes; the available Python checker is dependency-blocked by missing `jsonschema`. Branch pushed and PR opened: <https://github.com/augustgermar/Orion/pull/8>. Cross-provider review should decide whether to adopt these as M2 reference profiles; implementation must still capture artifact hashes, benchmark on the target Mac Studio, and perform the required fidelity/voice consent gates. PR remains unmerged by design.
