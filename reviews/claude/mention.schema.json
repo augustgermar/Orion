@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orion/distiller/mention.schema.json",
+  "title": "Distiller mention proposal (output of the per-source extraction call)",
+  "description": "One object per occurrence of a position/framework/move in one source. Mentions are machine-written and immutable per generation; canonical claims are built from clusters of mentions and are what the author reviews. The model supplies anchors, never final passage text; the pipeline resolves spans against the pinned transcript. The model supplies no confidence number.",
+  "type": "object",
+  "required": ["extraction", "mentions", "skipped"],
+  "additionalProperties": false,
+  "properties": {
+    "extraction": {
+      "type": "object",
+      "required": ["source_id", "transcript_hash", "window"],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {"type": "string"},
+        "transcript_hash": {"type": "string"},
+        "window": {
+          "type": "object",
+          "required": ["first_chunk", "last_chunk"],
+          "additionalProperties": false,
+          "properties": {"first_chunk": {"type": "string"}, "last_chunk": {"type": "string"}}
+        }
+      }
+    },
+    "mentions": {"type": "array", "items": {"$ref": "#/$defs/mention"}},
+    "skipped": {
+      "description": "Coverage record: every input chunk that produced no mention, with a reason. Chunks must appear either here or in some mention's evidence.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chunk_id", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "chunk_id": {"type": "string"},
+          "reason": {"enum": ["other-speaker-only", "small-talk", "ad-or-sponsor", "logistics", "no-position", "unintelligible", "quoting-only", "low-speaker-confidence", "other"]},
+          "note": {"type": "string", "maxLength": 200}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "anchor": {
+      "description": "Start/end snippets (<= 8 words each, copied exactly) delimiting a span inside one chunk. The pipeline resolves char offsets; the model never writes the passage.",
+      "type": "object",
+      "required": ["chunk_id", "start_snippet", "end_snippet"],
+      "additionalProperties": false,
+      "properties": {
+        "chunk_id": {"type": "string"},
+        "start_snippet": {"type": "string", "minLength": 1},
+        "end_snippet": {"type": "string", "minLength": 1}
+      }
+    },
+    "mention": {
+      "type": "object",
+      "required": ["local_id", "type", "topic_hint", "assertion", "modality", "qualifiers", "evidence", "temporal"],
+      "additionalProperties": false,
+      "properties": {
+        "local_id": {"type": "string", "description": "unique within this response; real ids are hash-derived by the pipeline"},
+        "type": {"enum": ["position", "framework", "reasoning-move", "fact", "advice-pattern"]},
+        "topic_hint": {"type": "string", "maxLength": 80},
+        "assertion": {"type": "string", "maxLength": 400, "description": "1-2 sentences, close to the author's wording; keep their hedges and universals exactly as strong as spoken, no stronger."},
+        "reasoning": {"type": ["string", "null"], "maxLength": 600},
+        "signature_terms": {"type": "array", "items": {"type": "string"}},
+        "situation": {"type": ["string", "null"], "description": "for advice-pattern: the situation that triggers the advice"},
+        "modality": {
+          "type": "object",
+          "required": ["mode"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {"enum": ["asserted", "hedged", "speculative", "hypothetical", "rhetorical", "humorous", "devils-advocate", "quoting-other", "assents-to-other", "retrospective"]},
+            "marker": {"type": ["string", "null"], "description": "exact words signaling the mode, e.g. 'I think', 'some people say'"}
+          }
+        },
+        "qualifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text", "kind", "governs", "anchor"],
+            "additionalProperties": false,
+            "properties": {
+              "text": {"type": "string", "maxLength": 200},
+              "kind": {"enum": ["condition", "scope", "exception", "hedge", "audience", "temporal"]},
+              "governs": {"enum": ["assertion", "reasoning"]},
+              "position": {"enum": ["before", "after", "within"], "description": "relative to the core assertion"},
+              "anchor": {"$ref": "#/$defs/anchor"}
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["role", "speaker_label", "anchor"],
+            "additionalProperties": false,
+            "properties": {
+              "role": {"enum": ["asserts", "context", "assents"], "description": "asserts = author's own words state it; context = surrounding exchange needed to read it; assents = author agrees to another speaker's proposition"},
+              "speaker_label": {"type": "string", "description": "label as given in the input; the pipeline maps to person and adds speaker_confidence"},
+              "anchor": {"$ref": "#/$defs/anchor"}
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": ["retrospective"],
+          "additionalProperties": false,
+          "properties": {
+            "retrospective": {"type": "boolean", "description": "author speaks about a past view or period"},
+            "refers_to_period": {"type": ["string", "null"], "description": "as stated, e.g. 'back in 2015', 'when I started the company'; never inferred from the source date"},
+            "change_markers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["kind", "anchor"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {"enum": ["reversal", "refinement", "retraction", "expansion", "returns-to"]},
+                  "prior_position_hint": {"type": "string", "maxLength": 200},
+                  "anchor": {"$ref": "#/$defs/anchor"}
+                }
+              }
+            }
+          }
+        },
+        "audience": {"type": ["string", "null"], "description": "who the author is addressing, if stated or evident (e.g. first-time founders)"},
+        "flags": {
+          "type": "array",
+          "items": {"enum": ["qualifier-far-from-assertion", "possible-diarization-error", "speaker-unclear", "sensitive-personal", "names-third-party", "ambiguous-referent", "truncated-at-window-edge", "contradicts-earlier-in-window"]}
+        },
+        "distiller_note": {"type": ["string", "null"], "maxLength": 240, "description": "why the model is unsure, in words; not a score"}
+      }
+    }
+  }
+}

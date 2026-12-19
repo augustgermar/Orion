@@ -1,0 +1,48 @@
+{
+  "extraction": {"source_id": "src_demo_ep41", "transcript_hash": "sha256:demo", "window": {"first_chunk": "ch_0001", "last_chunk": "ch_0004"}},
+  "mentions": [
+    {
+      "local_id": "m1",
+      "type": "position",
+      "topic_hint": "retrospectives",
+      "assertion": "Small teams should skip formal retrospectives and rely on daily conversation.",
+      "reasoning": "Ceremony costs more than it returns when everyone already talks every day.",
+      "signature_terms": [],
+      "situation": null,
+      "modality": {"mode": "hedged", "marker": "I'd say"},
+      "qualifiers": [
+        {"text": "only for teams under about five people", "kind": "scope", "governs": "assertion", "position": "after",
+         "anchor": {"chunk_id": "ch_0002", "start_snippet": "but only if the team", "end_snippet": "under five people"}}
+      ],
+      "evidence": [
+        {"role": "context", "speaker_label": "SPEAKER_01", "anchor": {"chunk_id": "ch_0002", "start_snippet": "So should teams run retros", "end_snippet": "at all or not"}},
+        {"role": "asserts", "speaker_label": "SPEAKER_00", "anchor": {"chunk_id": "ch_0002", "start_snippet": "I'd say skip them", "end_snippet": "under five people"}}
+      ],
+      "temporal": {"retrospective": false, "refers_to_period": null, "change_markers": []},
+      "audience": "startup leads",
+      "flags": [],
+      "distiller_note": null
+    },
+    {
+      "local_id": "m2",
+      "type": "position",
+      "topic_hint": "retrospectives",
+      "assertion": "The author used to require weekly retrospectives and no longer does.",
+      "reasoning": null,
+      "modality": {"mode": "retrospective", "marker": "I used to"},
+      "qualifiers": [],
+      "evidence": [
+        {"role": "asserts", "speaker_label": "SPEAKER_00", "anchor": {"chunk_id": "ch_0003", "start_snippet": "I used to make every team", "end_snippet": "I don't anymore"}}
+      ],
+      "temporal": {"retrospective": true, "refers_to_period": "when I first started coaching",
+        "change_markers": [{"kind": "reversal", "prior_position_hint": "weekly retros are mandatory", "anchor": {"chunk_id": "ch_0003", "start_snippet": "I don't anymore", "end_snippet": "I don't anymore"}}]},
+      "audience": null,
+      "flags": [],
+      "distiller_note": "Retrospective: dates the old view to the author's early career, not to this episode's date."
+    }
+  ],
+  "skipped": [
+    {"chunk_id": "ch_0001", "reason": "small-talk"},
+    {"chunk_id": "ch_0004", "reason": "ad-or-sponsor", "note": "sponsor read"}
+  ]
+}
