@@ -1,0 +1,4 @@
+INES: I keep a paper notebook next to the keyboard for half-finished thoughts. My team ran a small offsite and mostly argued about lunch.
+INES: Always review pull requests within one business day, no exceptions.
+INES: I am writing this from a train, so forgive the typos.
+INES: I mean it: always, one business day.

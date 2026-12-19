@@ -86,7 +86,7 @@
       "speaker": "INES",
       "speaker_role": "asserts",
       "start_snippet": "Write a design doc when a change",
-      "end_snippet": "skip the doc and just open the pull request",
+      "end_snippet": "just open the pull request",
       "qualifiers": [
         {
           "text": "If one engineer can revert the change in a day",

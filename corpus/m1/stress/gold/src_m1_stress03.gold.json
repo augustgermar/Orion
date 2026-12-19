@@ -1,0 +1,45 @@
+{
+  "source_id": "src_m1_stress03",
+  "schema": "orion-m1-gold-0.1",
+  "synthetic": true,
+  "positions": [
+    {
+      "id": "s03-main",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Pull requests should be reviewed within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Pull requests should be reviewed",
+      "end_snippet": "reviewed within one business day",
+      "qualifiers": [
+        {
+          "text": "for teams under ten engineers",
+          "kind": "scope",
+          "governs": "stance",
+          "start_snippet": "for teams under ten",
+          "end_snippet": "teams under ten engineers"
+        }
+      ]
+    },
+    {
+      "id": "s03-repeat",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "Pull requests should be reviewed within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "So, again, one business day",
+      "end_snippet": "one business day",
+      "qualifiers": [],
+      "note": "within-source repetition restating the idea with no qualifier"
+    }
+  ],
+  "non_positions": []
+}

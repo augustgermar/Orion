@@ -1,0 +1,4 @@
+INES: I am writing this from a train, so forgive the typos. Our office moved across town last month and the coffee is worse.
+INES: Review pull requests within one business day. For a junior engineer's first pull requests, review the same day.
+INES: I keep a paper notebook next to the keyboard for half-finished thoughts.
+INES: Again: one business day for everyone else.

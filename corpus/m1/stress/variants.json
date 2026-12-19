@@ -1,0 +1,122 @@
+{
+  "schema": "orion-m1-stress-0.1",
+  "topic_key": "code-review-turnaround",
+  "idea": "Review pull requests within one business day.",
+  "expectation_for_clustering": "all 10 sources x2 mentions cluster into ONE canonical claim; qualifier union has 9 distinct qualifiers; qualifier_variance must be true; a stance without qualifiers (01, 07, and every 'repeat' mention) must not erase the qualified ones; 07 is stronger (always/no exceptions) and 04 is hedged: merged stance may not be stronger than the weakest-qualified mention.",
+  "variants": [
+    {
+      "source_id": "src_m1_stress01",
+      "date": "2018-03-02",
+      "date_precision": "day",
+      "mode": "asserted",
+      "qualifiers": []
+    },
+    {
+      "source_id": "src_m1_stress02",
+      "date": "2018-11",
+      "date_precision": "month",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "unless the change touches the payment path, then within four hours",
+          "kind": "exception"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress03",
+      "date": "2019",
+      "date_precision": "year",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "for teams under ten engineers",
+          "kind": "scope"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress04",
+      "date": "2020-02-14",
+      "date_precision": "day",
+      "mode": "hedged",
+      "qualifiers": [
+        {
+          "text": "it is a target, not a deadline",
+          "kind": "hedge"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress05",
+      "date": "2020-09",
+      "date_precision": "month",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "for a junior engineer's first pull requests, review the same day",
+          "kind": "audience"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress06",
+      "date": "2021-05-20",
+      "date_precision": "day",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "during a release freeze, review can slip to two days",
+          "kind": "temporal"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress07",
+      "date": "2022",
+      "date_precision": "year",
+      "mode": "asserted",
+      "qualifiers": []
+    },
+    {
+      "source_id": "src_m1_stress08",
+      "date": "2022-10-03",
+      "date_precision": "day",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "as long as the pull request is under four hundred lines",
+          "kind": "condition"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress09",
+      "date": "2023-04",
+      "date_precision": "month",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "except for generated code",
+          "kind": "exception"
+        }
+      ]
+    },
+    {
+      "source_id": "src_m1_stress10",
+      "date": "2024-01-09",
+      "date_precision": "day",
+      "mode": "asserted",
+      "qualifiers": [
+        {
+          "text": "for product teams",
+          "kind": "scope"
+        },
+        {
+          "text": "only if the author has pinged a reviewer",
+          "kind": "condition"
+        }
+      ]
+    }
+  ]
+}

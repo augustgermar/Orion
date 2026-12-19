@@ -1,0 +1,45 @@
+{
+  "source_id": "src_m1_stress04",
+  "schema": "orion-m1-gold-0.1",
+  "synthetic": true,
+  "positions": [
+    {
+      "id": "s04-main",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "I'd aim to review pull requests within one business day.",
+      "modality": {
+        "mode": "hedged",
+        "marker_text": "I'd aim to"
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "I'd aim to review pull",
+      "end_snippet": "requests within one business day",
+      "qualifiers": [
+        {
+          "text": "it is a target, not a deadline",
+          "kind": "hedge",
+          "governs": "stance",
+          "start_snippet": "It is a target,",
+          "end_snippet": "target, not a deadline"
+        }
+      ]
+    },
+    {
+      "id": "s04-repeat",
+      "topic_key": "code-review-turnaround",
+      "stance_fragment": "I'd aim to review pull requests within one business day.",
+      "modality": {
+        "mode": "asserted",
+        "marker_text": null
+      },
+      "speaker": "INES",
+      "speaker_role": "asserts",
+      "start_snippet": "Let me say it once",
+      "end_snippet": "one business day",
+      "qualifiers": [],
+      "note": "within-source repetition restating the idea with no qualifier"
+    }
+  ],
+  "non_positions": []
+}

@@ -1,0 +1,4 @@
+INES: Our office moved across town last month and the coffee is worse. I keep a paper notebook next to the keyboard for half-finished thoughts.
+INES: Review pull requests within one business day. I only mean that for product teams, and only if the author has pinged a reviewer.
+INES: My team ran a small offsite and mostly argued about lunch.
+INES: To close: one business day.

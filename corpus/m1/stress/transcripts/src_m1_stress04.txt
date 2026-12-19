@@ -1,0 +1,4 @@
+INES: My team ran a small offsite and mostly argued about lunch. I am writing this from a train, so forgive the typos.
+INES: I'd aim to review pull requests within one business day. It is a target, not a deadline.
+INES: Our office moved across town last month and the coffee is worse.
+INES: Let me say it once more: aim for one business day.
