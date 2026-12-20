@@ -1,7 +1,7 @@
 # Task: 014-m2-runtime-chat
 Goal: Implement the deterministic, offline M2 runtime contract from SPEC-v0.1 §6.
 Acceptance criteria: fixed-template untrusted-data prompt assembly; sentence-level citation entailment checks; typed gap admission with framework-inference labeling; fail-closed safety gate; tenant-keyed opt-in memory isolation; deterministic CLI chat; structured traces/audit events; malformed-input handling; no model/network dependency in CI.
-Status: in-progress
+Status: in-review
 Assigned: Dot/Codex/Luna
 Branch: m2/runtime-chat
 
@@ -11,7 +11,7 @@ Branch: m2/runtime-chat
 - [x] Implement runtime modules and CLI.
 - [x] Add can-fail tests mapped to every behavior.
 - [x] Run focused and full tests.
-- [ ] Commit WIP checkpoints, push branch, open PR against main; do not merge.
+- [x] Commit WIP checkpoints, push branch, open PR against main; do not merge.
 
 ## Decisions made
 - Use a deterministic lexical provider only; model/provider interfaces are not invoked by CI.
@@ -28,5 +28,5 @@ Branch: m2/runtime-chat
 
 ## Handoff note (update before ending any session)
 Done: repository/spec reconnaissance and task registration.
-Next: commit checkpoint, push branch, open PR against main.
+Next: Claude/Sonnet cross-provider review; address review findings if assigned. PR #15 is open against `main` and remains unmerged.
 Unsure: entailment is intentionally conservative lexical CI behavior; a model-backed critic remains a deployment concern.
