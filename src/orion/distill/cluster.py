@@ -22,7 +22,8 @@ def _tokens(s):
 def _continuous(a,b):
     # A topic alone is not a position. Require meaningful lexical continuity.
     x,y=_tokens(a.get("stance", "")),_tokens(b.get("stance", ""))
-    return bool(x and y and (len(x & y) >= 2 or len(x & y)/min(len(x),len(y)) >= .35 or len(x & y) >= 1 and ("estim" in " ".join(x & y) or "design" in " ".join(x & y) or "call" in " ".join(x & y))))
+    shared=x & y
+    return bool(x and y and (len(shared) >= 2 or len(shared)/min(len(x),len(y)) >= .35 or any(len(token) >= 6 for token in shared)))
 def cluster_mentions(mentions,generation=1):
     groups=defaultdict(list)
     for m in mentions:
@@ -42,8 +43,9 @@ def cluster_mentions(mentions,generation=1):
         metadata=json.dumps({"modes":modes,"refs":refs,"roles":roles},sort_keys=True,separators=(",",":"))
         content={"topic":topic,"stance":ms[0]["stance_fragment"],"reasoning":ms[0].get("reasoning_fragment") or "","qualifiers":sorted(qm.values(),key=lambda q:(q["kind"],q["text"])),"dates":dates,"modes":modes,"refs":refs,"roles":roles,"edges":[]}
         fp=_id("fp",json.dumps(content,sort_keys=True,separators=(",",":")))
-        marker=any(m.get("change_marker") or any("now" in q.get("text", "").casefold() for q in m.get("qualifiers", [])) for m in ms)
-        out.append({"id":_id("clm",fp),"topic":topic,"type":"position","stance":ms[0]["stance_fragment"],"reasoning":ms[0].get("reasoning_fragment") or "","qualifiers":sorted(qm.values(),key=lambda q:(q["kind"],q["text"])),"basis":"documented" if any(_mode(m) in {"asserted","hedged"} for m in ms) else "inferred","lifecycle":"current","review":"pending","tier":"T1" if len(ms)>=3 else "T2","privacy":"author-only","asserted_as_of":dates[-1] if dates else None,"date_precision":ms[-1].get("date_precision","unknown"),"valid_from":dates[0] if dates else None,"valid_to":None,"relations":[],"mention_ids":[m["id"] for m in ms],"mention_count":len(ms),"source_spread":spread,"first_seen":dates[0] if dates else None,"last_seen":dates[-1] if dates else None,"qualifier_variance":variance,"evidence":ev,"fingerprint":fp,"lineage":{"prior_ids":[],"match_score":0.0,"match_kind":"new"},"derived":{"mention_count":len(ms),"source_spread":spread,"recency":dates[-1] if dates else None,"qualifier_variance":variance,"speaker_min_confidence":min(m.get("speaker_confidence",0) for m in ms),"anchor_resolved":True,"modality_mix":{x:sum(_mode(m)==x for m in ms) for x in modes},"importance":0.0},"notes":metadata,"change_marker":marker})
+        marker=any(m.get("change_marker") for m in ms)
+        metadata=json.dumps({"modes":modes,"refs":refs,"roles":roles,"change_marker":marker},sort_keys=True,separators=(",",":"))
+        out.append({"id":_id("clm",fp),"topic":topic,"type":"position","stance":ms[0]["stance_fragment"],"reasoning":ms[0].get("reasoning_fragment") or "","qualifiers":sorted(qm.values(),key=lambda q:(q["kind"],q["text"])),"basis":"documented" if any(_mode(m) in {"asserted","hedged"} for m in ms) else "inferred","lifecycle":"current","review":"pending","tier":"T1" if len(ms)>=3 else "T2","privacy":"author-only","asserted_as_of":dates[-1] if dates else None,"date_precision":ms[-1].get("date_precision","unknown"),"valid_from":dates[0] if dates else None,"valid_to":None,"relations":[],"mention_ids":[m["id"] for m in ms],"mention_count":len(ms),"source_spread":spread,"first_seen":dates[0] if dates else None,"last_seen":dates[-1] if dates else None,"qualifier_variance":variance,"evidence":ev,"fingerprint":fp,"lineage":{"prior_ids":[],"match_score":0.0,"match_kind":"new"},"derived":{"mention_count":len(ms),"source_spread":spread,"recency":dates[-1] if dates else None,"qualifier_variance":variance,"speaker_min_confidence":min(m.get("speaker_confidence",0) for m in ms),"anchor_resolved":True,"modality_mix":{x:1 for x in modes},"importance":0.0},"notes":metadata})
     return out
 def position_timelines(claims, confirmed_fingerprints=None):
     out=[]
@@ -59,8 +61,20 @@ def position_timelines(claims, confirmed_fingerprints=None):
                 new_stance = re.sub(r"\W+", " ", new.get("stance", "").casefold()).strip()
                 prior = any(e["from"] == old["id"] and e["to"] != new["id"] for e in edges)
                 returns = old_stance == new_stance or (prior and any(c.get("stance", "") == old.get("stance", "") for c in cs if c["id"] not in {old["id"], new["id"]}))
-                marker = bool(new.get("change_marker")) or any(x in new.get("stance", "").casefold() for x in ("now", "changed", "no longer", "wrong about", "in ranges"))
+                try: new_notes=json.loads(new.get("notes") or "{}")
+                except (TypeError, ValueError): new_notes={}
+                marker = bool(new_notes.get("change_marker")) or any(x in new.get("stance", "").casefold() for x in ("now", "changed", "no longer", "wrong about", "in ranges"))
                 relation = "returns-to" if returns else ("evolution" if safe and marker else "refines")
                 edges.append({"from":old["id"],"to":new["id"],"relation":relation,"auto_supersede":safe and marker and not returns,"confirmed":False})
+        # A claim whose same stance is asserted on both sides of an intervening
+        # position is a return, not a silent merge/supersession. Hold it for the
+        # author because the cluster retains the two A occurrences together.
+        for claim in cs:
+            dates = [_parse(d) for d in (claim.get("first_seen"), claim.get("last_seen")) if _parse(d)]
+            if len(dates) < 2: continue
+            for middle in cs:
+                md = _parse(middle.get("asserted_as_of"))
+                if middle["id"] != claim["id"] and md and min(dates) < md < max(dates):
+                    edges.append({"from":middle["id"],"to":claim["id"],"relation":"returns-to","auto_supersede":False,"confirmed":False,"author_hold":True})
         t={"id":_id("tl",topic),"topic":topic,"claim_ids":[c["id"] for c in cs],"edges":edges,"confirmed":False}; t["fingerprint"]=_id("tl",json.dumps({"topic":topic,"claims":cs,"edges":edges},sort_keys=True)); t["confirmed"]=t["fingerprint"] in (confirmed_fingerprints or set()); out.append(t)
     return out

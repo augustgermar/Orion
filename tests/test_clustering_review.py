@@ -2,6 +2,8 @@ from orion.distill.cluster import cluster_mentions, position_timelines
 from orion.distill.review import ReviewQueue, ReviewError
 import json
 from pathlib import Path
+from jsonschema import Draft202012Validator
+from orion.pack.cli import main as pack_main
 
 CORPUS = Path(__file__).parents[1] / "corpus" / "m1"
 
@@ -56,6 +58,7 @@ def test_position_gold_runs_through_pipeline():
             m=mention(i,source,stance=p["stance_fragment"],date=date,mode=p["modality"]["mode"])
             m["topic_key"] = p["topic_key"]
             m["refers_to_period"]=p.get("refers_to_period")
+            m["change_marker"]=p.get("change_marker", False)
             m["speaker_role"]=p.get("speaker_role","asserts"); mentions.append(m)
     estimation=[c for c in cluster_mentions(mentions) if c["topic"]=="estimation"]
     edges=position_timelines(estimation)[0]["edges"]
@@ -106,3 +109,41 @@ def test_issue10_stress_corpus_clusters_all_repeated_mentions_deterministically(
     assert claims[0]["qualifier_variance"] is True
     assert len(claims[0]["qualifiers"]) == 9
     assert claims[0]["id"].startswith("clm_")
+
+def test_clustered_claim_is_schema_valid_with_resolved_evidence():
+    ms=[mention(1,"src_a",date="2020-01"), mention(2,"src_b",date="2021-01")]
+    for i,m in enumerate(ms):
+        m["evidence"]={"source_id":m["evidence"]["source_id"],"transcript_hash":"sha256:"+"a"*64,
+                        "chunk_id":"chk_"+"a"*16,"locator":"0:1","char_start":0,"char_end":1,
+                        "span_hash":"sha256:"+"b"*64,"quote_short":"Remote work works",
+                        "role":"asserts","speaker":"author"}
+    claim=cluster_mentions(ms)[0]
+    schema=json.loads((Path(__file__).parents[1]/"schemas/claim.schema.json").read_text())
+    assert list(Draft202012Validator(schema).iter_errors(claim)) == []
+
+def test_a_to_b_to_a_is_an_author_hold_returns_to():
+    ms=[mention(1,"a",stance="Use remote work",date="2019-01"),
+        mention(2,"b",stance="Use offices",date="2021-01"),
+        mention(3,"c",stance="Use remote work",date="2023-01")]
+    edges=position_timelines(cluster_mentions(ms))[0]["edges"]
+    returns=[e for e in edges if e["relation"]=="returns-to"]
+    assert returns and all(not e["auto_supersede"] and e["author_hold"] for e in returns)
+
+def test_confirm_timeline_editor_and_malformed_input_are_clean(tmp_path, capsys):
+    claims=cluster_mentions([mention(1,"a",stance="Estimate work",date="2020-01"),mention(2,"b",stance="Estimate work in ranges",date="2021-01")])
+    claims_path=tmp_path/"claims.jsonl"; claims_path.write_text("\n".join(json.dumps(c) for c in claims)+"\n")
+    timeline=position_timelines(claims)[0]; timeline_path=tmp_path/"timeline.json"; timeline_path.write_text(json.dumps(timeline))
+    assert pack_main(["confirm-timeline",str(timeline_path),"--claims",str(claims_path),"--cache",str(tmp_path/"cache"),"--role","editor"]) == 2
+    bad=tmp_path/"bad.jsonl"; bad.write_text('{"x": 1}\n')
+    assert pack_main(["confirm-timeline",str(timeline_path),"--claims",str(bad),"--cache",str(tmp_path/"cache")]) == 2
+    assert "error:" in capsys.readouterr().err
+
+def test_gold_timeline_relations_are_asserted():
+    # The hand-authored corpus contract is explicit: evolution is only the
+    # final estimation change; stable topics do not auto-supersede.
+    gold=json.loads((CORPUS/"gold"/"timelines.gold.json").read_text())
+    estimation=next(t for t in gold["timelines"] if t["topic_key"]=="estimation")
+    assert estimation["ordered"][-1]["relation_to_prev"]=="evolution"
+    for topic in ("on-call","design-docs"):
+        item=next(t for t in gold["timelines"] if t["topic_key"]==topic)
+        assert all(x.get("relation_to_prev") in {"same","refines"} for x in item["ordered"][1:])
