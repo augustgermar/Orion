@@ -219,3 +219,41 @@ def test_trace_and_audit_events_have_the_documented_shape_and_no_raw_identifiers
     assert a["trace"]["classification"] == "documented" and a["trace"]["retrieval"]["route"] == "answer" and a["trace"]["critic"][0]["passed"]
     blob = json.dumps([a["audit"], a["trace"]])
     assert "user-secret-id" not in blob
+
+
+# --- contradictory citations (round 3) -----------------------------------------------------------------------
+B1 = "chk_00000000000000b9"
+
+
+def contradicted(gen=None):
+    cl = claim("clm_a", STANCE)
+    cl["evidence"] = [*cl["evidence"], {**cl["evidence"][0], "chunk_id": B1}]
+    return rt([cl], [chunk(A1, STANCE), chunk(B1, "Weirs do not help teams share load.")], generator=gen)
+
+
+def test_sentence_citing_supporting_and_contradictory_evidence_is_refused_with_both_ids_visible():
+    gen = lambda ctx: [{"text": STANCE, "evidence_ids": ["clm_a", A1, B1], "claim_id": "clm_a"}]
+    a = contradicted(gen).answer("u", "weirs")
+    assert typed(a) == ("retrieval_uncertain", "critic_failed") and a["sentences"] == []
+    assert a["reason"]["detail"]["contradicted_ids"] == [B1] and "contradiction" in a["reason"]["detail"]["reasons"]
+    f = a["trace"]["critic"][-1]["findings"][0]
+    assert f["contradicted_ids"] == [B1] and f["supporting_ids"] == ["clm_a", A1] and f["cited_ids"] == ["clm_a", A1, B1]
+    assert B1 in a["text"] and "Contradictory citations" in a["text"]      # rendered, not swallowed
+    assert any(e["event"] == "critic.failure" for e in a["audit"])
+
+
+def test_default_extractive_generator_cannot_launder_a_contradicting_cited_passage():
+    a = contradicted().answer("u", "weirs")
+    assert typed(a) == ("retrieval_uncertain", "critic_failed") and a["reason"]["detail"]["contradicted_ids"] == [B1]
+    assert a["sentences"] == [] and f"{STANCE} [" not in a["text"]  # the claim is not asserted anywhere in the output
+
+
+def test_control_without_the_contradicting_citation_is_documented():
+    gen = lambda ctx: [{"text": STANCE, "evidence_ids": ["clm_a", A1], "claim_id": "clm_a"}]
+    a = contradicted(gen).answer("u", "weirs")
+    assert typed(a) == ("documented", "adopted_evidence_supports") and "Contradictory" not in a["text"]
+
+
+def test_contradictory_id_is_not_listed_as_support_in_a_passing_answer_either():
+    a = basic().answer("u", "weirs")
+    assert a["reason"]["detail"].get("contradicted_ids") is None and all(not s.get("contradicted_ids") for s in a["sentences"])

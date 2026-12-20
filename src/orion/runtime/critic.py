@@ -9,9 +9,13 @@ against *only the evidence that sentence cites*,
   * quantifier agreement (never / always / sometimes ...), so qualifier reversal fails;
   * conditional markers (only / unless / except ...) are not dropped;
   * a superseded claim is not asserted as current;
-  * every qualifier of every cited claim is carried by the answer.
-Not covered: speaker attribution beyond what the retrieved objects expose, and true
-paraphrase. A model-backed critic is a deployment concern.
+  * every qualifier of every cited claim is carried by the answer;
+  * ANY cited item that contradicts (polarity) or reverses a qualifier fails the whole sentence, even when
+    another cited item supports it; those IDs are reported in `contradicted_ids`, never dropped;
+  * speaker attribution: a cited item whose stored speaker/role metadata says the author did not assert the
+    passage (`wrong_speaker`), or carries no such metadata (`speaker_unknown`), fails the sentence the same way.
+Not covered: true paraphrase, and speaker attribution finer than the chunk/claim-evidence metadata the index
+stores. A model-backed critic is a deployment concern.
 """
 
 from __future__ import annotations
@@ -30,7 +34,10 @@ _COND = frozenset({"only", "unless", "except", "provided", "if", "when", "whenev
 _NO_EXC = re.compile(r"\b(?:without|with no|no) exceptions?\b")
 
 SENTENCE_REASONS = ("no_citation", "unknown_evidence", "cites_unreviewed", "too_short", "low_coverage", "contradiction",
-                    "qualifier_reversal", "qualifier_dropped", "superseded_claim_as_current", "qualifier_mismatch")
+                    "qualifier_reversal", "qualifier_dropped", "superseded_claim_as_current", "qualifier_mismatch",
+                    "wrong_speaker", "speaker_unknown")
+# A cited item with one of these verdicts poisons the sentence: it cannot be offset by another supporting citation.
+HARD_FAIL = ("contradiction", "qualifier_reversal", "wrong_speaker", "speaker_unknown")
 
 
 def _tokens(text: str) -> list[str]:
@@ -76,6 +83,22 @@ def _judge(sent_p: dict, sup_p: dict) -> str | None:
     return None
 
 
+def author_voice(item: dict, claim_id: str | None = None) -> bool | None:
+    """Did the author assert this cited passage/claim? True/False from stored metadata, None when there is none.
+
+    `cited_as` ([{claim_id, role, speaker}], from the adopted claim's own evidence entries) is span-level and wins;
+    when the sentence names its claim only that claim's entries count. Otherwise the source manifest's `speakers`
+    ([{label, is_author}]) decides."""
+    entries = item.get("cited_as")
+    if isinstance(entries, list) and entries:
+        if claim_id is not None:
+            own = [e for e in entries if isinstance(e, dict) and e.get("claim_id") == claim_id]
+            entries = own or entries
+        return any(isinstance(e, dict) and e.get("role") == "asserts" and e.get("speaker") == "author" for e in entries)
+    flags = [s.get("is_author") for s in item.get("speakers") or [] if isinstance(s, dict) and isinstance(s.get("is_author"), bool)]
+    return any(flags) if flags else None
+
+
 def check_entailment(sentences: list[dict], support: dict[str, dict], *, non_support_ids: frozenset | set = frozenset()) -> dict:
     """sentences: [{"text", "evidence_ids", "kind"?: "claim"|"qualifier", "temporal"?: "current"|"historical"}].
     support: id -> {"id", "kind": "position"|"evidence", "text", "lifecycle", "qualifiers": [str]}.
@@ -84,7 +107,7 @@ def check_entailment(sentences: list[dict], support: dict[str, dict], *, non_sup
     for raw in sentences:
         text = raw.get("text") if isinstance(raw, dict) else None
         ids = raw.get("evidence_ids") if isinstance(raw, dict) else None
-        res = {"sentence": text, "supported": False, "evidence_ids": [], "reasons": []}
+        res = {"sentence": text, "supported": False, "evidence_ids": [], "cited_ids": [], "contradicted_ids": [], "misattributed_ids": [], "reasons": []}
         results.append(res)
         if not isinstance(text, str) or not text.strip() or not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
             res["reasons"].append("no_citation")
@@ -96,6 +119,7 @@ def check_entailment(sentences: list[dict], support: dict[str, dict], *, non_sup
         usable = [support[i] for i in ids if i in support]
         if not usable and not res["reasons"]:
             res["reasons"].append("no_citation")
+        res["cited_ids"] = list(dict.fromkeys(ids))
         if res["reasons"]:
             continue
         kind = raw.get("kind", "claim")
@@ -109,20 +133,30 @@ def check_entailment(sentences: list[dict], support: dict[str, dict], *, non_sup
                 res["reasons"].append("qualifier_mismatch")
             continue
         sent_p = _profile(text)
-        supporters, fails = [], []
+        supporters, fails, hard = [], [], []
         for u in usable:
             why = _judge(sent_p, _profile(u.get("text", "")))
+            if why is None:  # lexically entails: now attribute it to a speaker
+                voice = author_voice(u, raw.get("claim_id"))
+                why = "wrong_speaker" if voice is False else "speaker_unknown" if voice is None else None
+            if why in HARD_FAIL:
+                hard.append((u["id"], why))
             (fails if why else supporters).append(why or u["id"])
         if raw.get("temporal", "current") == "current":
             supporters = [i for i in supporters if support[i].get("lifecycle") != "superseded"]
             if not supporters and not fails:
                 fails.append("superseded_claim_as_current")
-        if supporters:
+        if hard:  # any contradicting / reversing / mis-attributed citation fails the sentence; keep the IDs visible
+            res["contradicted_ids"] = [i for i, w in hard if w in ("contradiction", "qualifier_reversal")]
+            res["misattributed_ids"] = [i for i, w in hard if w in ("wrong_speaker", "speaker_unknown")]
+            res["evidence_ids"] = supporters
+            res["reasons"].append(min((w for _, w in hard), key=HARD_FAIL.index))
+        elif supporters:
             res["supported"], res["evidence_ids"] = True, supporters
             cited_claims.update(i for i in supporters if support[i].get("kind") == "position")
         else:
             # Report the most specific failure (contradiction/reversal outrank plain low coverage).
-            order = ("contradiction", "qualifier_reversal", "qualifier_dropped", "superseded_claim_as_current", "low_coverage", "too_short")
+            order = ("contradiction", "qualifier_reversal", "wrong_speaker", "speaker_unknown", "qualifier_dropped", "superseded_claim_as_current", "low_coverage", "too_short")
             res["reasons"].append(min(fails, key=order.index) if fails else "low_coverage")
     issues = []
     for cid in sorted(cited_claims):

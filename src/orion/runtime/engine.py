@@ -20,7 +20,7 @@ from ..index import (EmbeddingProvider, HashedNgramEmbedder, QueryError, Retriev
                      build_index, documents_from_pack, documents_from_records, retrieve)
 from ..index.errors import OrionIndexError, TenantContextError
 from ..memory import MemoryStore, TenantKey
-from .critic import check_entailment
+from .critic import author_voice, check_entailment
 from .errors import RuntimeInputError, RuntimeLoadError
 from .gaps import (DOCUMENTED, INFERENCE, MESSAGES, NOT_IN_RECORD, RETRIEVAL_UNCERTAIN, reason)
 from .prompt import assemble_prompt
@@ -45,7 +45,8 @@ class RuntimeConfig:
 def extractive_generator(ctx: dict) -> list[dict]:
     """Default deterministic 'generator': restates each retrieved claim's stance and qualifiers verbatim,
     citing the claim and the retrieved evidence passages that claim cites. Replaceable by a model-backed one."""
-    retrieved = {e["id"] for e in ctx["evidence"]}
+    # Only passages the author voiced are cited as support (a guest's line is never offered as the author's position).
+    retrieved = {e["id"] for e in ctx["evidence"] if author_voice(e) is True}
     out = []
     for c in ctx["claims"]:
         ids = [c["id"]] + [x["chunk_id"] for x in c.get("citations", []) if x.get("chunk_id") in retrieved and x["chunk_id"] not in {c["id"]}]
@@ -73,9 +74,10 @@ class Runtime:
 
     # ----------------------------------------------------------------- construction
     @classmethod
-    def from_records(cls, claims: list[dict], mentions: list[dict] | None = None, chunks: list[dict] | None = None, **kw) -> "Runtime":
+    def from_records(cls, claims: list[dict], mentions: list[dict] | None = None, chunks: list[dict] | None = None,
+                     sources: list[dict] | None = None, **kw) -> "Runtime":
         try:
-            docs = documents_from_records(list(claims), list(mentions or []), list(chunks or []))
+            docs = documents_from_records(list(claims), list(mentions or []), list(chunks or []), sources)
         except (KeyError, TypeError, AttributeError, IndexError) as exc:
             raise RuntimeLoadError(f"malformed pack record: {type(exc).__name__}: {exc}") from exc
         except OrionIndexError as exc:
@@ -162,6 +164,9 @@ class Runtime:
         keep = (lambda it: hist or it.get("lifecycle") != "superseded")  # defensive lifecycle gate: superseded is never current
         claims = sorted((c for c in r["claims"] if keep(c)), key=lambda c: (-c["score"], c["id"]))
         evidence = sorted((e for e in r["evidence"] if keep(e)), key=lambda e: (-e["score"], e["id"]))
+        kept_claims = {c["id"] for c in claims}
+        # Evidence role entries name the citing claims; never expose IDs of claims retrieval did not return.
+        evidence = [{**e, "cited_as": [x for x in e.get("cited_as", []) if x.get("claim_id") in kept_claims]} for e in evidence]
         quotes = [q for q in r["unreviewed_quotes"] if q.get("kind") == "unreviewed_quote"]
         trace["retrieval"] = {"route": res["route"], "coverage": res["coverage"], "ambiguities": res["ambiguities"],
                               "selected": [s["id"] for s in res["trace"]["selected"]], "filters": res["trace"]["filters"],
@@ -185,8 +190,10 @@ class Runtime:
                 return gap(INFERENCE, reason("framework_inference_opted_in", closest_available=bool(closest)))
             return gap(RETRIEVAL_UNCERTAIN, reason("coverage_below_floor" if claims or evidence else "no_supported_claim", coverage=res["coverage"]))
 
-        support = {c["id"]: {"id": c["id"], "kind": "position", "text": c["text"], "lifecycle": c["lifecycle"], "qualifiers": c["qualifiers"]} for c in claims}
-        support.update({e["id"]: {"id": e["id"], "kind": "evidence", "text": e["text"], "lifecycle": e["lifecycle"]} for e in evidence})
+        support = {c["id"]: {"id": c["id"], "kind": "position", "text": c["text"], "lifecycle": c["lifecycle"], "qualifiers": c["qualifiers"],
+                             "cited_as": c.get("cited_as", [])} for c in claims}
+        support.update({e["id"]: {"id": e["id"], "kind": "evidence", "text": e["text"], "lifecycle": e["lifecycle"],
+                                  "speakers": e.get("speakers", []), "cited_as": e.get("cited_as", [])} for e in evidence})
         non_support = {q["id"] for q in quotes}
 
         top = claims[0]
@@ -206,13 +213,20 @@ class Runtime:
                 self._emit(events, "generator.failed", attempt=n, error=type(exc).__name__)
             verdict = check_entailment(drafted, support, non_support_ids=non_support)
             trace["critic"].append({"attempt": n, "passed": verdict["passed"], "sentences": len(drafted),
-                                    "reasons": sorted({c for s in verdict["sentences"] for c in s["reasons"]} | {i["code"] for i in verdict["issues"]})})
+                                    "reasons": sorted({c for s in verdict["sentences"] for c in s["reasons"]} | {i["code"] for i in verdict["issues"]}),
+                                    "findings": [{"sentence": s["sentence"], "reasons": s["reasons"], "cited_ids": s["cited_ids"],
+                                                  "supporting_ids": s["evidence_ids"], "contradicted_ids": s["contradicted_ids"],
+                                                  "misattributed_ids": s["misattributed_ids"]}
+                                                 for s in verdict["sentences"] if not s["supported"]]})
             if verdict["passed"]:
                 final = (cl, ev, drafted, verdict)
                 break
             self._emit(events, "critic.failure", attempt=n, reasons=trace["critic"][-1]["reasons"])
         if final is None:
-            return gap(RETRIEVAL_UNCERTAIN, reason("critic_failed", attempts=2, reasons=trace["critic"][-1]["reasons"]))
+            last = trace["critic"][-1]
+            return gap(RETRIEVAL_UNCERTAIN, reason("critic_failed", attempts=2, reasons=last["reasons"], findings=last["findings"],
+                                                   contradicted_ids=sorted({i for f in last["findings"] for i in f["contradicted_ids"]}),
+                                                   misattributed_ids=sorted({i for f in last["findings"] for i in f["misattributed_ids"]})))
         cl, ev, drafted, verdict = final
         sentences = [{"text": d["text"], "kind": d.get("kind", "claim"), "temporal": d.get("temporal", "current"),
                       "claim_id": d.get("claim_id"), "evidence_ids": v["evidence_ids"]} for d, v in zip(drafted, verdict["sentences"])]
@@ -232,7 +246,8 @@ class Runtime:
                 for c in by_id.get(i, {}).get("citations", []):
                     if c not in citations:
                         citations.append(c)
-        qview = [{"id": q["id"], "label": q["label"], "text": q["text"], "citations": q["citations"]} for q in quotes]
+        qview = [{"id": q["id"], "label": q["label"], "text": q["text"], "citations": q["citations"], "speakers": q.get("speakers", [])}
+                 for q in quotes]
         out = {"blocked": False, "classification": cls, "reason": rsn, "sentences": sentences or [], "citations": citations,
                "unreviewed_quotes": qview, "closest_documented": closest if cls != DOCUMENTED else [], "ambiguities": ambiguities,
                "history": hist}
@@ -244,6 +259,11 @@ class Runtime:
                    citations=len(citations), memory_written=written)
         out["trace"], out["audit"] = trace, events
         return out
+
+    @staticmethod
+    def _who(q) -> str:
+        sp = [f'{x["label"]}{" (author)" if x.get("is_author") and x["label"] != "author" else ""}' for x in q.get("speakers", []) if x.get("label")]
+        return f' (speaker: {", ".join(sp)})' if sp else ""
 
     @staticmethod
     def _cite(cs) -> str:
@@ -258,6 +278,11 @@ class Runtime:
             lines.append("Sources: " + " | ".join(self._cite([c]) for c in a["citations"]))
         else:
             lines.append(MESSAGES[a["reason"]["code"]])
+            d = a["reason"]["detail"]
+            if d.get("contradicted_ids"):  # never hide the conflicting citations that sank the draft
+                lines.append("Contradictory citations (the draft was refused because it cited these): " + ", ".join(d["contradicted_ids"]))
+            if d.get("misattributed_ids"):
+                lines.append("Citations not voiced by the author (wrong speaker or speaker unknown): " + ", ".join(d["misattributed_ids"]))
         if a["ambiguities"]:
             lines.append("Ambiguity (both sides cited, none chosen): " + "; ".join(" vs ".join(x["ids"]) + f' ({x["kind"]})' for x in a["ambiguities"]))
         if a["closest_documented"]:
@@ -265,5 +290,5 @@ class Runtime:
             lines += [f'- {c["text"]} [{c["id"]}: {self._cite(c["citations"])}]' for c in a["closest_documented"]]
         if a["unreviewed_quotes"]:
             lines.append("Unreviewed verbatim quotes (not the author's position; not evidence for this answer):")
-            lines += [f'- "{q["text"]}" [{q["id"]}: {self._cite(q["citations"])}]' for q in a["unreviewed_quotes"]]
+            lines += [f'- "{q["text"]}" [{q["id"]}: {self._cite(q["citations"])}]{self._who(q)}' for q in a["unreviewed_quotes"]]
         return "\n".join(lines)
