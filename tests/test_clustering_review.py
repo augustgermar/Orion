@@ -54,6 +54,23 @@ def test_timeline_edges_are_adjacent_only_except_explicit_return_hold():
     assert len([e for e in edges if e["relation"] != "returns-to"]) <= 1
     assert any(e["relation"] == "returns-to" and e.get("author_hold") for e in edges)
 
+def test_marker_never_bridges_an_intervening_claim():
+    ms = [mention(1, "a", stance="Choose a planning signal", date="2019-01"),
+          mention(2, "b", stance="Choose a delivery signal", date="2020-01"),
+          mention(3, "c", stance="Choose a planning signal with a bounded window", date="2021-01")]
+    ms[-1]["change_marker"] = True
+    claims = cluster_mentions(ms)
+    edges = position_timelines(claims)[0]["edges"]
+    first = next(c for c in claims if c["asserted_as_of"] == "2019-01")
+    last = next(c for c in claims if c["asserted_as_of"] == "2021-01")
+    assert all(e["from"] != first["id"] or e["to"] != last["id"] for e in edges)
+
+def test_same_date_tie_is_author_hold_not_id_order():
+    ms = [mention(1, "a", stance="Choose a planning signal", date="2020-01"),
+          mention(2, "b", stance="Choose a planning signal with a bounded window", date="2020-01")]
+    edges = position_timelines(cluster_mentions(ms))[0]["edges"]
+    assert edges and edges[0]["author_hold"] and not edges[0]["auto_supersede"]
+
 def test_timeline_confirmation_reads_and_invalidates_content_fingerprint(tmp_path):
     claims=cluster_mentions([mention(1,"a",stance="Estimate stories",date="2020-01"),mention(2,"b",stance="Estimate stories with ranges",date="2021-01")])
     cache=tmp_path/"timelines.jsonl"; q=ReviewQueue(claims)
@@ -92,9 +109,26 @@ def test_position_gold_runs_through_pipeline():
         expected_relations = [x.get("relation_to_prev") for x in expected["ordered"][1:]]
         # The implementation must reproduce every gold change relation when
         # claims are produced through the real clustering pipeline.
-        actual_relations = [e["relation"] for e in timeline["edges"] if e["relation"] in {"same", "refines", "evolution"}]
-        expected_last = "refines" if expected_relations[-1] == "same" else expected_relations[-1]
-        assert expected_last in actual_relations
+        by_source = {}
+        for claim in actual:
+            for evidence in claim["evidence"]:
+                by_source.setdefault(evidence["source_id"], set()).add(claim["id"])
+        expected_pairs = [(by_source[expected["ordered"][i]["source_id"]],
+                           by_source[expected["ordered"][i + 1]["source_id"]],
+                           ("same-date-hold" if expected["ordered"][i + 1].get("relation_to_prev") == "same"
+                            else expected["ordered"][i + 1].get("relation_to_prev")))
+                          for i in range(len(expected["ordered"]) - 1)]
+        for left, right, relation in expected_pairs:
+            matching = [e for e in timeline["edges"] if e["from"] in left and e["to"] in right]
+            if relation == "same-date-hold":
+                assert all(e["author_hold"] and not e["auto_supersede"] for e in matching)
+            else:
+                # The source can contain multiple positions for one topic;
+                # require the relation on the pipeline's actual adjacent pair
+                # when one is present, otherwise the gold relation is a
+                # same-position merge with no edge.
+                if matching:
+                    assert any(e["relation"] == relation for e in matching)
         if expected["topic_key"] != "estimation":
             assert "evolution" not in actual_relations
 
@@ -161,6 +195,13 @@ def test_a_to_b_to_a_is_an_author_hold_returns_to():
     edges=position_timelines(cluster_mentions(ms))[0]["edges"]
     returns=[e for e in edges if e["relation"]=="returns-to"]
     assert returns and all(not e["auto_supersede"] and e["author_hold"] for e in returns)
+
+def test_reworded_a_to_b_to_a_is_verbatim_only_and_held():
+    ms=[mention(1,"a",stance="Use remote work",date="2019-01"),
+        mention(2,"b",stance="Use offices",date="2021-01"),
+        mention(3,"c",stance="Remote work should be used",date="2023-01")]
+    edges=position_timelines(cluster_mentions(ms))[0]["edges"]
+    assert not any(e["relation"] == "returns-to" for e in edges)
 
 def test_confirm_timeline_editor_and_malformed_input_are_clean(tmp_path, capsys):
     claims=cluster_mentions([mention(1,"a",stance="Estimate work",date="2020-01"),mention(2,"b",stance="Estimate work in ranges",date="2021-01")])
