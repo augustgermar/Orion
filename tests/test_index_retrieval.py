@@ -422,3 +422,36 @@ def test_history_flag_changes_the_recorded_filters(tmp_path):
     assert t["include_history"] is True and t["audience"] == "author"
     assert t["filters"]["privacy_allowed"] == ["public", "author-only"]
     assert "superseded" in t["filters"]["lifecycle_allowed_by_lane"]["claim"]
+
+
+# ------------------------------------------------------------------ tie-breaks must not depend on storage order
+
+def reverse_rowids(path):
+    c = sqlite3.connect(path)
+    for t in ("docs", "fts_public", "fts_author", "vectors"):
+        c.execute(f"UPDATE {t} SET rowid = 1000 + (100 - rowid)")
+    c.commit(); c.close()
+
+
+def test_ties_break_by_doc_id_even_when_storage_order_is_reversed(tmp_path):
+    docs = [claim(f"clm_{c}", "identical wording about kelp", n=i + 1) for i, c in enumerate("abcd")]
+    path, _ = build(tmp_path, docs)
+    reverse_rowids(path)
+    from orion.index import verify_index
+    verify_index(path, TENANT)                         # still a consistent index, just stored backwards
+    res = R(path, "identical kelp")
+    assert ids(res) == ["clm_a", "clm_b", "clm_c", "clm_d"]
+    c = res["trace"]["candidates"]["claim"]
+    assert [x["id"] for x in c["fts"]] == [x["id"] for x in c["embedding"]] == ["clm_a", "clm_b", "clm_c", "clm_d"]
+
+
+def test_equal_fused_scores_across_lists_break_by_doc_id(tmp_path):
+    # clm_z is the only FTS match; clm_a is the best embedding match. With one candidate per list both fuse to 1/(k+1).
+    emb = TableEmbedder({"kelp aaa": [1, 0, 0, 0], "kelp zed": [0, 1, 0, 0], "zed": [0.9, 0.1, 0, 0]})
+    path, _ = build(tmp_path, [claim("clm_a", "aaa", topic="kelp"), claim("clm_z", "zed", topic="kelp")], provider=emb)
+    res = R(path, "zed", provider=emb, config=RetrievalConfig(fts_limit=1, embedding_limit=1))
+    sel = {s["id"]: s for s in res["trace"]["selected"]}
+    assert sel["clm_z"]["fts_rank"] == 1 and sel["clm_z"]["embedding_rank"] is None
+    assert sel["clm_a"]["embedding_rank"] == 1 and sel["clm_a"]["fts_rank"] is None
+    assert sel["clm_a"]["fused_score"] == sel["clm_z"]["fused_score"]
+    assert ids(res) == ["clm_a", "clm_z"]
