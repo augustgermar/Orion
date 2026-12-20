@@ -4,13 +4,16 @@ Acceptance criteria:
 - [x] Mention clustering produces schema-shaped canonical claims with qualifier union and post-collection scope/variance flags, speaker role/confidence, and derived recency.
 - [x] Tiered review CLI persists adopt/edit/reject with selectable author/editor roles, edit payloads, dwell and expansion telemetry.
 - [x] Position timelines gate supersession to ordered distinct month/day author assertions, use metadata change markers, and expose confirmation fingerprints.
+- [x] Timeline edges join claims only in *consecutive* date groups (no skipping, no marker bridges). Same-date claims are concurrent: those sharing a source are co-held with no edge; continuous ones from disjoint sources get an author-held `refines` tie edge (`tie: true`, direction canonical by claim id, not temporal).
+- [x] `returns-to` is **verbatim-only**: the same normalised stance on both sides of a later-dated claim that is not a lexical refinement of it, author-held, never auto-superseding. **Reworded returns are NOT detected** (they appear as unrelated claims or `refines`); pinned by `test_reworded_return_is_not_detected_verbatim_only_scope_pin`.
+- [x] Gold test maps gold ids -> clustered claims -> edges: `p21-est -> i23-ranges` is the only `evolution`/auto-supersede edge, `t19-est -> p21-est` is non-superseding `refines`, design-docs/on-call have no evolution/returns-to/author_hold; mutation tests prove it fails on wrong output.
 - [x] Review queue uses generated perturbed copies at 3–5%; canaries never mutate claims or enter packs.
 - [x] Review-time instrumentation records dwell by tier, expansion rate, queue burn-down, compression, and budget signals.
 - [x] `reviews/events.jsonl` is append-only, generation/timestamped, and edit events retain prior versions.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
-- [x] Relevant tests pass (`python -m pytest -q`: 133 passed); `python reviews/claude/check.py` passes; branch is pushed; PR #11 remains open against main; no merge.
-Status: Round seven fixes implemented; ready for Claude/Sonnet cross-review #8
-Assigned: Codex
+- [x] Relevant tests pass (`python -m pytest -q`: 182 passed); `python reviews/claude/check.py` passes; branch is pushed; PR #11 remains open against main; no merge.
+Status: Round eight fixes implemented; ready for Dot/Codex cross-review
+Assigned: Codex (round eight implemented by Claude/Sonnet)
 Branch: m1/clustering-review
 ## Checklist
 - [x] Read SPEC-v0.1 §5.3–§5.4, WORKFLOW.md, issue #10, and M0 schemas/validator/tests.
@@ -32,9 +35,9 @@ Branch: m1/clustering-review
 Corpus provenance: imported verbatim from `origin/m1/ingest-extraction` (PR #12), commit `a7ccb0f`, under the dedicated `corpus/m1/` namespace. It contains three repo-authored fictional-author transcripts with `author-owned` rights metadata, gold annotations including the estimation position change, and a ten-source synthetic repetition stress corpus. No branch merge was performed and no unrelated files were overwritten.
 
 Handoff note (update before ending any session)
-Done: Round seven removes marker-bridged edges, makes same-date ties author holds, pins reworded A→B→A as verbatim-only, and strengthens pipeline pair assertions. CLI, schema, canary, fingerprint, and review-gate regressions remain isolated.
-Next: run full pytest and `python reviews/claude/check.py`, push, and leave PR #11 open for Claude/Sonnet cross-review #8; author does not merge.
-Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this remains documented in `corpus/m1/README.md`.
+Done: Round eight (Claude/Sonnet). Timeline edges now join consecutive date groups only; the round-seven hash-ordered adjacency that lost `p21-est -> i23-ranges` is gone. Verbatim-only `returns-to` (refinements are not departures, which removes the spurious design-docs holds). Gold test rewritten to map gold ids to claims/edges, with mutation tests. Isolated tests for every supersession gate, fingerprint edits, CLI confirm success/mismatch/editor/malformed, review CLI, reworded-return scope pin, and >=20-claim canary generation/catch/non-mutation. Canaries now use the SPEC §5.4 perturbation kinds (reversed qualifier, misattributed, superseded-as-current) and `canary_catch_rate` is `null` until a canary is decided (was a fake 1.0). Canary decisions are written to `events.jsonl` with `canary: true`. `change_marker` strings like "false" are false.
+Next: Dot/Codex cross-review; author does not merge.
+Unsure: (1) Lexical continuity (`_continuous`) is still coarse (any shared token >=6 chars); changing it would alter gold edges. (2) Two defensive clauses in `_adjacent_edge` (strict date order, mode set) are redundant with date grouping / `_mode`, so no isolated test can fail on them. (3) Edges are consecutive-date-group, so a claim continuous only with a claim two dates back gets no edge (held as unrelated, never auto-superseded). (4) Branch was rebased onto main with an identical tree, so the push needed a merge with origin rather than a force-push.
 
 ## Round-two findings and resolutions
 
@@ -44,4 +47,4 @@ Unsure: The three transcripts are synthetic repo-authored fixtures, not third-pa
 
 ## Tests and limitations
 
-Focused regressions cover the clustering, review, timeline, corpus, and instrumentation gates and execute the estimation gold through `cluster_mentions` then `position_timelines`. Change detection is metadata-driven; continuity remains deterministic lexical/qualifier matching, so semantic paraphrases without shared normalized terms remain future work and are held rather than silently superseded.
+Focused regressions cover the clustering, review, timeline, corpus, and instrumentation gates and execute the estimation gold through `cluster_mentions` then `position_timelines`. Change detection is metadata-driven; continuity remains deterministic lexical/qualifier matching, so semantic paraphrases without shared normalized terms remain future work and are held rather than silently superseded. Reworded A→B→A returns are explicitly out of scope (verbatim only).
