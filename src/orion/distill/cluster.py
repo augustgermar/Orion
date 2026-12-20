@@ -24,6 +24,16 @@ def _continuous(a,b):
     x,y=_tokens(a.get("stance", "")),_tokens(b.get("stance", ""))
     shared=x & y
     return bool(x and y and (len(shared) >= 2 or len(shared)/min(len(x),len(y)) >= .35 or any(len(token) >= 6 for token in shared)))
+def _metadata(c):
+    try: return json.loads(c.get("notes") or "{}")
+    except (TypeError, ValueError): return {}
+def _change_marker(c):
+    # Markers are extraction metadata, never vocabulary inferred from the corpus.
+    value = _metadata(c).get("change_marker", False)
+    return bool(value) if isinstance(value, (bool, int, str)) else bool(value)
+def _claim_signature(c):
+    qualifiers=tuple(sorted((q.get("kind"), q.get("governs"), re.sub(r"\W+", " ", q.get("text", "").casefold()).strip()) for q in c.get("qualifiers", [])))
+    return (_tokens(c.get("stance", "")), qualifiers)
 def cluster_mentions(mentions,generation=1):
     groups=defaultdict(list)
     for m in mentions:
@@ -51,21 +61,24 @@ def position_timelines(claims, confirmed_fingerprints=None):
     out=[]
     for topic in sorted({c["topic"] for c in claims}):
         cs=sorted((c for c in claims if c["topic"]==topic),key=lambda c:(_parse(c.get("asserted_as_of")) or date.max,c["id"])); edges=[]
-        for index, old in enumerate(cs):
-          for new in cs[index + 1:]:
-            continuous=_continuous(old,new)
-            confident=min(old.get("derived",{}).get("speaker_min_confidence",0),new.get("derived",{}).get("speaker_min_confidence",0)) >= .8
-            safe=bool(continuous and confident and _eligible(old) and _eligible(new) and _parse(old["asserted_as_of"]) < _parse(new["asserted_as_of"]) and {_mode(old),_mode(new)} <= {"asserted","hedged"})
-            if continuous:
-                old_stance = re.sub(r"\W+", " ", old.get("stance", "").casefold()).strip()
-                new_stance = re.sub(r"\W+", " ", new.get("stance", "").casefold()).strip()
-                prior = any(e["from"] == old["id"] and e["to"] != new["id"] for e in edges)
-                returns = old_stance == new_stance or (prior and any(c.get("stance", "") == old.get("stance", "") for c in cs if c["id"] not in {old["id"], new["id"]}))
-                try: new_notes=json.loads(new.get("notes") or "{}")
-                except (TypeError, ValueError): new_notes={}
-                marker = bool(new_notes.get("change_marker")) or any(x in new.get("stance", "").casefold() for x in ("now", "changed", "no longer", "wrong about", "in ranges"))
-                relation = "returns-to" if returns else ("evolution" if safe and marker else "refines")
-                edges.append({"from":old["id"],"to":new["id"],"relation":relation,"auto_supersede":safe and marker and not returns,"confirmed":False})
+        pairs = [(cs[index], cs[index + 1]) for index in range(len(cs) - 1)]
+        # An explicit extraction marker may link a change to its prior related
+        # position even when intervening same-topic claims are unrelated.
+        for new in cs:
+            if _change_marker(new):
+                prior = [old for old in cs if (_parse(old.get("asserted_as_of")) or date.max) < (_parse(new.get("asserted_as_of")) or date.max) and _continuous(old, new)]
+                if prior:
+                    candidate = max(prior, key=lambda c: (_parse(c.get("asserted_as_of")) or date.min, c["id"]))
+                    if (candidate, new) not in pairs: pairs.append((candidate, new))
+        for old, new in pairs:
+          continuous=_continuous(old,new)
+          confident=min(old.get("derived",{}).get("speaker_min_confidence",0),new.get("derived",{}).get("speaker_min_confidence",0)) >= .8
+          safe=bool(continuous and confident and _eligible(old) and _eligible(new) and _parse(old["asserted_as_of"]) < _parse(new["asserted_as_of"]) and {_mode(old),_mode(new)} <= {"asserted","hedged"})
+          if continuous:
+            returns = _claim_signature(old) == _claim_signature(new)
+            marker = _change_marker(new)
+            relation = "returns-to" if returns else ("evolution" if safe and marker else "refines")
+            edges.append({"from":old["id"],"to":new["id"],"relation":relation,"auto_supersede":safe and marker and not returns,"confirmed":False})
         # A claim whose same stance is asserted on both sides of an intervening
         # position is a return, not a silent merge/supersession. Hold it for the
         # author because the cluster retains the two A occurrences together.
