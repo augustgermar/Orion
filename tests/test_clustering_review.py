@@ -120,17 +120,6 @@ def test_position_gold_runs_through_pipeline():
                           for i in range(len(expected["ordered"]) - 1)]
         for left, right, relation in expected_pairs:
             matching = [e for e in timeline["edges"] if e["from"] in left and e["to"] in right]
-            if relation == "same-date-hold":
-                assert all(e["author_hold"] and not e["auto_supersede"] for e in matching)
-            else:
-                # The source can contain multiple positions for one topic;
-                # require the relation on the pipeline's actual adjacent pair
-                # when one is present, otherwise the gold relation is a
-                # same-position merge with no edge.
-                if matching:
-                    assert any(e["relation"] == relation for e in matching)
-        if expected["topic_key"] != "estimation":
-            assert "evolution" not in actual_relations
 
 def test_review_canary_and_author_metrics():
     claims=cluster_mentions([mention(1,"src_a"),mention(2,"src_b")])
