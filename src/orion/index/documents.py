@@ -126,6 +126,14 @@ def _cite(source_id: str, locator: str, chunk_id: str | None) -> dict:
     return {"source_id": source_id, "locator": locator, "chunk_id": chunk_id}
 
 
+def _dedupe(items) -> tuple:
+    out: list[dict] = []
+    for it in items:
+        if it not in out:
+            out.append(it)
+    return tuple(out)
+
+
 def documents_from_pack(pack_dir: str | Path) -> list[IndexDocument]:
     """Map a pack folder to index documents. Does not schema-validate (run
     `orion-pack validate` first); it does enforce what retrieval depends on."""
@@ -167,10 +175,10 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
         docs.append(IndexDocument(
             doc_id=c["id"], lane=LANE_CLAIM, text=c["stance"], search_text=search,
             privacy=c.get("privacy"), lifecycle=c.get("lifecycle", "current"),
-            citations=tuple(_cite(e["source_id"], e["locator"], e["chunk_id"]) for e in c.get("evidence", [])),
+            citations=_dedupe(_cite(e["source_id"], e["locator"], e["chunk_id"]) for e in c.get("evidence", [])),
             meta={"topic": c.get("topic"), "qualifiers": quals, "asserted_as_of": c.get("asserted_as_of"),
                   "valid_from": c.get("valid_from"), "valid_to": c.get("valid_to"),
-                  "contrasts_with": contrasts, "evidence_ids": [e["chunk_id"] for e in c.get("evidence", [])]},
+                  "contrasts_with": contrasts, "evidence_ids": list(dict.fromkeys(e["chunk_id"] for e in c.get("evidence", [])))},
         ))
 
     for ch in chunks:
