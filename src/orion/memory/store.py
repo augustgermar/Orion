@@ -85,9 +85,9 @@ class MemoryStore:
             raise ValueError("memory text must be non-empty")
         n = self._next.get(t, 0) + 1
         self._next[t] = n
-        rows = self._rows.setdefault(t, [])
-        rows.append({"id": f"mem_{n:06d}", "text": text[: self.max_chars], "created_at": self._clock().isoformat()})
+        self._rows.setdefault(t, []).append({"id": f"mem_{n:06d}", "text": text[: self.max_chars], "created_at": self._clock().isoformat()})
         self._expire(t)
+        rows = self._rows[t]
         del rows[: max(0, len(rows) - self.max_rows)]
         return True
 
