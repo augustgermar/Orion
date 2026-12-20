@@ -21,6 +21,7 @@ def main(argv=None) -> int:
     r.add_argument("--evidence-expanded", action="store_true")
     t = sub.add_parser("confirm-timeline", help="confirm a detected timeline fingerprint")
     t.add_argument("timeline_json")
+    t.add_argument("--claims", required=True, help="current claims JSONL used to recompute the timeline")
     t.add_argument("--cache", required=True)
     t.add_argument("--role", choices=["author","editor"], default="author")
     a = ap.parse_args(argv)
@@ -28,7 +29,13 @@ def main(argv=None) -> int:
         from orion.distill.review import ReviewQueue
         import json
         try:
-            timeline=json.load(open(a.timeline_json)); ReviewQueue([] ,actor=a.role).confirm_timeline(timeline, cache_path=a.cache)
+            from orion.distill.cluster import position_timelines
+            timeline=json.load(open(a.timeline_json))
+            claims=[json.loads(x) for x in open(a.claims) if x.strip()]
+            current=next((x for x in position_timelines(claims) if x["topic"] == timeline.get("topic")), None)
+            if current is None or current["fingerprint"] != timeline.get("fingerprint"):
+                raise ValueError("timeline fingerprint does not match current claims")
+            ReviewQueue([] ,actor=a.role).confirm_timeline(current, cache_path=a.cache)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             print(f"error: {exc}", file=sys.stderr); return 2
         print(json.dumps(timeline, sort_keys=True)); return 0
