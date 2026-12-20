@@ -115,6 +115,10 @@ The **runtime** assembles a fixed-template prompt (immutable policy → constitu
 
 Single repo, Python core (CLI + library), SQLite storage, provider-agnostic model layer. Full design: [`SPEC-v0.1.md`](SPEC-v0.1.md). Architectural decisions: `DECISIONS.md`.
 
+## Model requirements
+
+Orion is designed to run small. The runtime's default generator is extractive — answers are assembled from retrieved, cited claim text — so the full pipeline runs with **no LLM at all**; the only model required is the embedding model (BGE-M3, 568M parameters, ~600MB quantized). Fluent generation is a pluggable layer: a 3–4B instruct model at Q4 (~2–2.5GB) is enough to test end to end, a 7–8B at Q4 (~5GB) makes persona fidelity judgeable, and the named local reference profile (Qwen3-30B-A3B, ~18GB at Q4) is a quality ceiling, not a minimum. Citation checking, gap admission, and the safety gate are mechanical, not model-judged, so a small model's failures are caught rather than trusted.
+
 ## Status
 
 As of 2026-12-19:
