@@ -152,11 +152,17 @@ def test_tenant_isolation_holds_in_the_shared_database_file(tmp_path):
     assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"]
     for o in others:
         assert [r["text"] for r in s.read(o)] == [f"secret-{o.deployment_id}-{o.persona_id}-{o.user_id}"]
-        assert not s.edit(o, "mem_000002", "x") and not s.delete_row(T, "mem_000009")
-    s.delete(others[0])
-    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"] and s.read(others[0]) == [] and len(s.read(others[1])) == 1
-    s.revoke_consent(T)
-    assert s.has_consent(others[1]) and s.has_consent(others[2])
+        assert not s.delete_row(T, "mem_000009")
+    stranger = TenantKey("d", "p", "nobody")          # same deployment+persona, no rows: cannot touch anyone's row ids
+    assert not s.edit(stranger, "mem_000001", "hijack") and not s.delete_row(stranger, "mem_000001")
+    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"]
+    s.delete(others[1])                                # differs from T by persona only
+    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"] and s.read(others[1]) == []
+    s.delete(others[2])                                # differs from T by deployment only
+    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"] and len(s.read(others[0])) == 1
+    s.revoke_consent(others[0])
+    assert s.has_consent(T) and not s.has_consent(others[0])
+    assert s.delete_row(T, "mem_000001") and s.read(T) == [] and len(s.read(others[0])) == 1
 
 
 def test_runtime_memory_persists_across_runtime_and_store_restart(tmp_path):
