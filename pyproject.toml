@@ -12,6 +12,7 @@ dev = ["pytest"]
 [project.scripts]
 orion-pack = "orion.pack.cli:main"
 orion-ingest = "orion.ingest.cli:main"
+orion-chat = "orion.runtime.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
