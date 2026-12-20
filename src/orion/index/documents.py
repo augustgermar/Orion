@@ -190,7 +190,7 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
             lifecycle = "current" if lifecycles & {"current", "contested"} else "superseded"
             privacy = most_restrictive(normalize_privacy(c.get("privacy")) for c in citing)
             docs.append(IndexDocument(cid, LANE_EVIDENCE, ch["text"], ch["text"], privacy, lifecycle, cite,
-                                      {"speakers": list(ch.get("speakers", [])), "cited_by": sorted(c["id"] for c in citing)}))
+                                      {"speakers": list(ch.get("speakers", [])), "cited_by": sorted({c["id"] for c in citing})}))
         elif cid in chunk_refs_rejected:
             continue  # tied to author-rejected material: not retrievable at all
         else:

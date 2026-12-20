@@ -8,7 +8,7 @@ lanes are never mixed; the trace never names or counts hidden documents.
 
 from __future__ import annotations
 
-import math
+import json as _json
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -62,18 +62,13 @@ def parse_query(query: str) -> list[str]:
     if len(query) > MAX_QUERY_CHARS:
         raise QueryError(f"query exceeds {MAX_QUERY_CHARS} characters")
     terms: list[str] = []
-    for phrase, word in _TERM.findall(query):
-        if phrase:
-            words = _WORD.findall(phrase)
-            term = " ".join(words)
-            if len(words) == 1:
-                term = words[0]
-            elif not words:
-                continue
-        else:
-            term = word
+    for m in _TERM.finditer(query):
+        if m.group(2):
+            term = m.group(2)
+        else:  # quoted phrase: keep its word sequence; empty/punctuation-only phrases are ignored
+            term = " ".join(_WORD.findall(m.group(1)))
         term = term.casefold()
-        if term not in terms:
+        if term and term not in terms:
             terms.append(term)
     if not terms:
         raise QueryError("query has no searchable terms")
@@ -82,6 +77,10 @@ def parse_query(query: str) -> list[str]:
 
 def _fts_expr(terms: list[str]) -> str:
     return " OR ".join('"' + t + '"' for t in terms)  # \w+ only: no quote chars possible
+
+
+def _sig(x: float) -> float:
+    return float(f"{x:.12g}") + 0.0
 
 
 def _round(x: float, n: int) -> float:
@@ -122,12 +121,13 @@ def retrieve(path: str | Path, ctx: TenantContext, query: str, provider: Embeddi
         for lane in lanes:
             lc = lifecycle_by_lane[lane]
             ph_p, ph_l = ",".join("?" * len(privacy_ok)), ",".join("?" * len(lc))
+            # Order in Python on a 12-significant-digit score so float noise cannot reorder ties.
             fts_rows = conn.execute(
                 f"SELECT d.doc_id, bm25({fts_table}) FROM {fts_table} JOIN docs d ON d.rowid = {fts_table}.rowid "
-                f"WHERE {fts_table} MATCH ? AND d.lane = ? AND d.privacy IN ({ph_p}) AND d.lifecycle IN ({ph_l}) "
-                f"ORDER BY bm25({fts_table}), d.doc_id LIMIT ?",
-                (expr, lane, *privacy_ok, *lc, cfg.fts_limit)).fetchall()
-            fts = [{"id": i, "rank": r + 1, "score": _round(-s, 9)} for r, (i, s) in enumerate(fts_rows)]
+                f"WHERE {fts_table} MATCH ? AND d.lane = ? AND d.privacy IN ({ph_p}) AND d.lifecycle IN ({ph_l})",
+                (expr, lane, *privacy_ok, *lc)).fetchall()
+            ranked = sorted(((i, _sig(-s)) for i, s in fts_rows), key=lambda t: (-t[1], t[0]))[:cfg.fts_limit]
+            fts = [{"id": i, "rank": r + 1, "score": s} for r, (i, s) in enumerate(ranked)]
 
             emb: list[dict] = []
             if qvec is not None:
@@ -169,7 +169,6 @@ def retrieve(path: str | Path, ctx: TenantContext, query: str, provider: Embeddi
                 docs[doc_id] = row
                 selected.append((doc_id, f))
 
-        import json as _json
         results: dict[str, list[dict]] = {"claims": [], "evidence": [], "unreviewed_quotes": []}
         trace_selected = []
         for doc_id, f in selected:
@@ -204,8 +203,14 @@ def retrieve(path: str | Path, ctx: TenantContext, query: str, provider: Embeddi
                         ambiguities.append(entry)
         ambiguities.sort(key=lambda a: (a["kind"], a["ids"]))
 
-        covered = len(results["claims"]) + len(results["evidence"])
-        coverage = {"selected": covered, "minimum": cfg.min_coverage, "met": covered >= cfg.min_coverage}
+        # Coverage counts only *supported* documented items: an FTS hit, or a cosine at/above an explicitly
+        # configured floor. A dense retriever always returns its top-N, so without a calibrated floor
+        # embedding-only items are selectable but never count as coverage (conservative: toward gap admission).
+        documented = [f for d, f in selected if f["lane"] in (LANE_CLAIM, LANE_EVIDENCE)]
+        supported = sum(1 for f in documented if f["fts_rank"] is not None or (
+            cfg.embedding_min_score is not None and f["embedding_score"] is not None))
+        coverage = {"selected": len(documented), "supported": supported, "minimum": cfg.min_coverage,
+                    "met": supported >= cfg.min_coverage}
         trace = {
             "trace_version": TRACE_VERSION,
             "tenant": {"deployment_id": ctx.deployment_id, "persona_id": ctx.persona_id, "user_id": ctx.user_id},
