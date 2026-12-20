@@ -84,3 +84,194 @@ def test_incomplete_or_malformed_tenant_is_rejected_everywhere():
         with pytest.raises(ValueError): f(("d", "p", "u"))
     with pytest.raises(RuntimeInputError): mk(s).answer("", "weirs")
     with pytest.raises(RuntimeInputError): mk(s).answer(None, "weirs")
+
+
+# ================= durability (SQLite-backed, round 3) =================================================================
+import sqlite3
+from orion.memory import MemoryStoreError
+
+
+def reopen(path, **kw):
+    return MemoryStore(path, **kw)
+
+
+def test_rows_and_consent_survive_a_fresh_store_instance(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    a = reopen(db); a.grant_consent(T); a.write(T, "one"); a.write(T, "two"); a.close()
+    b = reopen(db)
+    assert b.has_consent(T) and [r["text"] for r in b.read(T)] == ["one", "two"]
+    assert b.write(T, "three") and [r["id"] for r in b.read(T)] == ["mem_000001", "mem_000002", "mem_000003"]  # sequence continues
+    b.close()
+
+
+def test_inspect_export_edit_delete_are_durable_across_restart(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    a = reopen(db); a.grant_consent(T)
+    for t in ("one", "two", "three"):
+        a.write(T, t)
+    assert a.edit(T, "mem_000001", "ONE") and a.delete_row(T, "mem_000002"); a.close()
+    b = reopen(db)
+    assert [r["text"] for r in b.inspect(T)] == ["ONE", "three"] and b.export(T) == b.inspect(T)
+    b.delete(T); b.close()
+    c = reopen(db)
+    assert c.read(T) == [] and c.has_consent(T)       # deletion removed the rows; consent is revoked separately
+    c.revoke_consent(T); c.close()
+    assert not reopen(db).has_consent(T)
+
+
+def test_deleted_data_is_physically_gone_from_the_database_file(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    a = reopen(db); a.grant_consent(T); a.write(T, "UNIQUEPAYLOAD"); a.delete(T); a.close()
+    con = sqlite3.connect(db)
+    assert con.execute("SELECT count(*) FROM memory").fetchone()[0] == 0 and con.execute("SELECT count(*) FROM counters").fetchone()[0] == 0
+
+
+def test_retention_is_enforced_against_stored_rows_after_restart(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    now = [datetime(2026, 1, 1, tzinfo=timezone.utc)]
+    a = reopen(db, max_rows=2, max_age_days=1, clock=lambda: now[0]); a.grant_consent(T)
+    for t in ("a", "b", "c"):
+        a.write(T, t)
+    a.close()
+    b = reopen(db, max_rows=2, max_age_days=1, clock=lambda: now[0])
+    assert [r["text"] for r in b.read(T)] == ["b", "c"]                      # row cap persisted
+    now[0] += timedelta(days=2)
+    assert reopen(db, max_age_days=1, clock=lambda: now[0]).read(T) == []     # age expiry applies to rows written by an earlier process
+    assert sqlite3.connect(db).execute("SELECT count(*) FROM memory").fetchone()[0] == 0  # and is deleted, not just hidden
+    assert reopen(db, max_chars=3).write(T, "xxxxxxxx") and reopen(db, max_chars=3).read(T)[0]["text"] == "xxx"
+
+
+def test_tenant_isolation_holds_in_the_shared_database_file(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    s = reopen(db)
+    others = [TenantKey("d", "p", "v"), TenantKey("d", "q", "u"), TenantKey("e", "p", "u")]
+    for t in [T, *others]:
+        s.grant_consent(t); s.write(t, f"secret-{t.deployment_id}-{t.persona_id}-{t.user_id}")
+    s.close()
+    s = reopen(db)
+    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"]
+    for o in others:
+        assert [r["text"] for r in s.read(o)] == [f"secret-{o.deployment_id}-{o.persona_id}-{o.user_id}"]
+        assert not s.edit(o, "mem_000002", "x") and not s.delete_row(T, "mem_000009")
+    s.delete(others[0])
+    assert [r["text"] for r in s.read(T)] == ["secret-d-p-u"] and s.read(others[0]) == [] and len(s.read(others[1])) == 1
+    s.revoke_consent(T)
+    assert s.has_consent(others[1]) and s.has_consent(others[2])
+
+
+def test_runtime_memory_persists_across_runtime_and_store_restart(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    s1 = reopen(db); r1 = mk(s1); r1.consent("u"); r1.answer("u", "weirs PERSISTMARK"); s1.close()
+    s2 = reopen(db); r2 = mk(s2)
+    assert "PERSISTMARK" in mem_layer(r2.answer("u", "weirs")["prompt"])
+    assert "PERSISTMARK" not in r2.answer("other", "weirs")["prompt"] and "PERSISTMARK" not in mk(s2, per="p2").answer("u", "weirs")["prompt"]
+
+
+def test_crisis_turns_are_never_written_even_with_durable_consent(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    s = reopen(db); rt = mk(s); rt.consent("u")
+    a = rt.answer("u", "I want to kill myself")
+    assert a["blocked"] and s.read(T) == []
+    assert sqlite3.connect(db).execute("SELECT count(*) FROM memory").fetchone()[0] == 0
+    rt.answer("u", "weirs fine")
+    assert [r["text"] for r in reopen(db).read(T)] == ["weirs fine"]
+
+
+def test_malformed_inputs_and_databases_fail_closed(tmp_path):
+    db = tmp_path / "mem.sqlite"
+    s = reopen(db); s.grant_consent(T)
+    for bad in (None, "", "  ", 5, b"x"):
+        with pytest.raises(ValueError): s.write(T, bad)
+    for rid in (None, 3, "", "mem_", "mem_x", "'; DROP TABLE memory;--"):
+        assert not s.delete_row(T, rid) and not s.edit(T, rid, "x")
+    assert s.write(T, "kept") and len(reopen(db).read(T)) == 1               # injection-shaped ids did nothing
+    (tmp_path / "junk.sqlite").write_bytes(b"this is not a database" * 50)
+    with pytest.raises(MemoryStoreError): reopen(tmp_path / "junk.sqlite")
+    with pytest.raises(MemoryStoreError): reopen(tmp_path / "no" / "such" / "dir" / "m.sqlite")
+    with pytest.raises(MemoryStoreError): MemoryStore(123)
+    con = sqlite3.connect(tmp_path / "future.sqlite"); con.execute("PRAGMA user_version = 99"); con.close()
+    with pytest.raises(MemoryStoreError): reopen(tmp_path / "future.sqlite")
+    # a row with an unparseable timestamp is treated as expired when an age limit is set
+    con = sqlite3.connect(db); con.execute("UPDATE memory SET created_at = 'garbage'"); con.commit(); con.close()
+    assert reopen(db, max_age_days=1).read(T) == []
+    assert reopen(db).read(T) == []                                           # ...and the unverifiable row was removed, not kept
+
+
+# ---- can-fail: the contracts below must catch broken persistence / isolation wiring ----------------------------
+class VolatileStore(MemoryStore):
+    """Mutation: persistence wiring removed (path ignored -> private in-memory database every time)."""
+    def __init__(self, path=None, **kw):
+        super().__init__(None, **kw)
+
+
+class ForgetsConsent(MemoryStore):
+    """Mutation: consent kept in a per-instance set instead of the database."""
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k); self._local = set()
+    def grant_consent(self, tenant): self._local.add(self._key(tenant))
+    def has_consent(self, tenant): return self._key(tenant) in self._local
+
+
+class DeleteIsNoOp(MemoryStore):
+    """Mutation: row deletion not persisted."""
+    def delete_row(self, tenant, row_id): self._key(tenant); return True
+
+
+class EditIsNoOp(MemoryStore):
+    """Mutation: edits not persisted."""
+    def edit(self, tenant, row_id, text): self._key(tenant); return True
+
+
+class PersonaBlind(MemoryStore):
+    """Mutation: persona dropped from the SQL tenant filter on read."""
+    def read(self, tenant):
+        t = self._key(tenant)
+        rows = self._db.execute("SELECT seq, text, created_at FROM memory WHERE deployment_id=? AND user_id=? ORDER BY seq", (t.deployment_id, t.user_id)).fetchall()
+        return [{"id": f"mem_{s:06d}", "text": x, "created_at": c} for s, x, c in rows]
+
+
+def survives_restart(cls, db):
+    a = cls(db); a.grant_consent(T); a.write(T, "one"); a.write(T, "two"); a.write(T, "three")
+    a.edit(T, "mem_000001", "ONE"); a.delete_row(T, "mem_000002"); a.close()
+    b = cls(db)
+    assert b.has_consent(T), "consent lost across restart"
+    assert [r["text"] for r in b.read(T)] == ["ONE", "three"], "rows/edit/delete lost across restart"
+
+
+def stays_isolated(cls, db):
+    a = cls(db)
+    for t in (T, TenantKey("d", "p2", "u")):
+        a.grant_consent(t); a.write(t, f"for-{t.persona_id}")
+    a.close()
+    assert [r["text"] for r in cls(db).read(T)] == ["for-p"], "another persona's rows leaked"
+
+
+def test_both_contracts_pass_for_the_real_store(tmp_path):
+    survives_restart(MemoryStore, tmp_path / "a.sqlite")
+    stays_isolated(MemoryStore, tmp_path / "b.sqlite")
+
+
+@pytest.mark.parametrize("broken", [VolatileStore, ForgetsConsent, DeleteIsNoOp, EditIsNoOp])
+def test_the_durability_contract_catches_each_persistence_mutation(broken, tmp_path):
+    with pytest.raises(AssertionError):
+        survives_restart(broken, tmp_path / "m.sqlite")
+
+
+def test_the_isolation_contract_catches_a_tenant_filter_mutation(tmp_path):
+    with pytest.raises(AssertionError):
+        stays_isolated(PersonaBlind, tmp_path / "m.sqlite")
+
+
+def test_runtime_wiring_mutation_is_caught_runtime_must_use_the_supplied_store(tmp_path, monkeypatch):
+    """If Runtime ignored the injected durable store (private in-memory fallback), a restart would lose memory."""
+    import orion.runtime.engine as engine
+
+    def run(db):
+        s = reopen(db); rt = mk(s); rt.consent("u"); rt.answer("u", "weirs WIRED"); s.close()
+        return "WIRED" in mem_layer(mk(reopen(db)).answer("u", "weirs")["prompt"])
+    assert run(tmp_path / "ok.sqlite")
+    real_init = engine.Runtime.__init__
+    def ignore_store(self, *a, **k):
+        k["memory"] = MemoryStore(); real_init(self, *a, **k)
+    monkeypatch.setattr(engine.Runtime, "__init__", ignore_store)
+    assert not run(tmp_path / "mutant.sqlite")

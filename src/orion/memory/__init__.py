@@ -1,3 +1,3 @@
-from .store import MemoryStore, TenantKey
+from .store import MemoryStore, MemoryStoreError, TenantKey
 
-__all__ = ["MemoryStore", "TenantKey"]
+__all__ = ["MemoryStore", "MemoryStoreError", "TenantKey"]

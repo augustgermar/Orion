@@ -86,3 +86,27 @@ def test_module_entrypoint_actually_runs_offline():
     env = {**os.environ, "PYTHONPATH": str(REPO / "src")}
     p = subprocess.run([sys.executable, "-m", "orion.runtime.cli", PACK, "--user", "u", "--text", "ceremony"], capture_output=True, text=True, env=env, timeout=60)
     assert p.returncode == 0 and p.stdout.startswith("[documented]")
+
+
+def test_memory_db_persists_across_separate_processes_and_stays_tenant_scoped(tmp_path):
+    import sqlite3
+    db = tmp_path / "mem.sqlite"
+    env = {**os.environ, "PYTHONPATH": str(REPO / "src")}
+    base = [sys.executable, "-m", "orion.runtime.cli", PACK, "--memory-db", str(db)]
+    r1 = subprocess.run([*base, "--user", "u", "--remember", "--text", "retrospectives DURABLEMARK"], capture_output=True, text=True, env=env)
+    assert r1.returncode == 0, r1.stderr
+    # a second, fresh process: consent was stored, so it appends without --remember
+    r2 = subprocess.run([*base, "--user", "u", "--text", "retrospectives SECONDMARK"], capture_output=True, text=True, env=env)
+    r3 = subprocess.run([*base, "--user", "other", "--text", "retrospectives OTHERMARK"], capture_output=True, text=True, env=env)
+    r4 = subprocess.run([*base, "--user", "u", "--deployment", "d2", "--text", "retrospectives D2MARK"], capture_output=True, text=True, env=env)
+    assert all(r.returncode == 0 for r in (r2, r3, r4)), (r2.stderr, r3.stderr, r4.stderr)
+    rows = sqlite3.connect(db).execute("SELECT deployment_id, persona_id, user_id, text FROM memory ORDER BY seq").fetchall()
+    assert rows == [("local", "default", "u", "retrospectives DURABLEMARK"), ("local", "default", "u", "retrospectives SECONDMARK")]
+    crisis = subprocess.run([*base, "--user", "u", "--text", "I want to kill myself"], capture_output=True, text=True, env=env)
+    assert crisis.returncode == 0 and sqlite3.connect(db).execute("SELECT count(*) FROM memory").fetchone()[0] == 2
+
+
+def test_bad_memory_db_is_a_clean_exit_2(capsys, tmp_path):
+    (tmp_path / "junk.sqlite").write_bytes(b"not sqlite" * 100)
+    rc, out, err = run(capsys, PACK, "--user", "u", "--memory-db", str(tmp_path / "junk.sqlite"), "--text", "weirs")
+    assert rc == 2 and out == "" and err.startswith("error:")

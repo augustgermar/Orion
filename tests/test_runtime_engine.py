@@ -245,7 +245,7 @@ def test_sentence_citing_supporting_and_contradictory_evidence_is_refused_with_b
 def test_default_extractive_generator_cannot_launder_a_contradicting_cited_passage():
     a = contradicted().answer("u", "weirs")
     assert typed(a) == ("retrieval_uncertain", "critic_failed") and a["reason"]["detail"]["contradicted_ids"] == [B1]
-    assert a["sentences"] == [] and f"{STANCE} [" not in a["text"]  # the claim is not asserted anywhere in the output
+    assert a["sentences"] == [] and "Sources:" not in a["text"] and not a["text"].startswith(STANCE)  # no answer block asserts the claim
 
 
 def test_control_without_the_contradicting_citation_is_documented():
