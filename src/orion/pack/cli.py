@@ -19,7 +19,16 @@ def main(argv=None) -> int:
     r.add_argument("--edit-json", default=None)
     r.add_argument("--dwell-seconds", type=float, default=0)
     r.add_argument("--evidence-expanded", action="store_true")
+    t = sub.add_parser("confirm-timeline", help="confirm a detected timeline fingerprint")
+    t.add_argument("timeline_json")
+    t.add_argument("--cache", required=True)
+    t.add_argument("--role", choices=["author","editor"], default="author")
     a = ap.parse_args(argv)
+    if a.cmd == "confirm-timeline":
+        from orion.distill.review import ReviewQueue
+        import json
+        timeline=json.load(open(a.timeline_json)); ReviewQueue([] ,actor=a.role).confirm_timeline(timeline, cache_path=a.cache)
+        print(json.dumps(timeline, sort_keys=True)); return 0
     if a.cmd == "review":
         from orion.distill.review import ReviewQueue
         import json

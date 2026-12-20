@@ -25,17 +25,31 @@ class ReviewQueue:
    if not isinstance(edit,dict): raise ReviewError('edit payload required')
    c.update(edit); c['basis']='author-asserted'; c['review']='edited-pending-confirm'
   else: c['review']='adopted' if action=='adopt' else 'rejected'
-  self.events.append({'generation':self.generation,'claim_id':claim_id,'action':action,'actor':self.actor,'timestamp':_now(),'dwell_seconds':dwell_seconds,'evidence_expanded':evidence_expanded,'note':note,'prior_version':before if action=='edit' else None})
+  self.events.append({'generation':self.generation,'claim_id':claim_id,'tier':c.get('tier','unknown'),'action':action,'actor':self.actor,'timestamp':_now(),'dwell_seconds':dwell_seconds,'evidence_expanded':evidence_expanded,'note':note,'prior_version':before if action=='edit' else None})
   return c
  def confirm_timeline(self,timeline,*,confirmed_by='author',cache_path=None):
   if confirmed_by!='author': raise ReviewError('only author confirms timelines')
   rec={'fingerprint':timeline['fingerprint'],'confirmed':True,'confirmed_by':confirmed_by,'timestamp':_now()}; timeline['confirmed']=True
-  if cache_path: Path(cache_path).write_text(json.dumps(rec,sort_keys=True)+'\n')
+  if cache_path:
+   p=Path(cache_path); p.parent.mkdir(parents=True,exist_ok=True)
+   with p.open('a') as f: f.write(json.dumps(rec,sort_keys=True)+'\n')
   return rec
+ @staticmethod
+ def confirmed_fingerprints(cache_path):
+  p=Path(cache_path)
+  if not p.exists(): return set()
+  found=set()
+  for line in p.read_text().splitlines():
+   try:
+    r=json.loads(line)
+    if r.get('confirmed'): found.add(r['fingerprint'])
+   except (ValueError, KeyError): pass
+  return found
  def report(self):
   d=len(self.events); by={}
   for e in self.events: by.setdefault(e.get('tier','unknown'),[]).append(e['dwell_seconds'])
-  rate=sum(e['caught'] for e in self.canary_events)/(len(self.canary_events) or 1); return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'budget_hours':self.budget_hours,'canary_count':len(self.canaries),'canary_catch_rate':rate if self.canaries else 1.0,'slow_down_prompt':bool(self.canary_events and rate<1)}
+  rate=sum(e['caught'] for e in self.canary_events)/(len(self.canary_events) or 1); tiers={t:sum(c.get('review')=='pending' and c.get('tier')==t for c in self.claims) for t in {'T1','T2','T3'}}
+  return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'burn_down_by_tier':tiers,'budget_hours':self.budget_hours,'budget_signal': 'within-budget' if sum(e['dwell_seconds'] for e in self.events)/3600 <= self.budget_hours else 'over-budget','session_length_seconds':sum(e['dwell_seconds'] for e in self.events),'break_suggested':sum(e['dwell_seconds'] for e in self.events)>=900,'canary_count':len(self.canaries),'canary_catch_rate':rate if self.canaries else 1.0,'slow_down_prompt':bool(self.canary_events and rate<1)}
  def write_events(self,path):
   p=Path(path); p.parent.mkdir(parents=True,exist_ok=True)
   with p.open('a') as f:
