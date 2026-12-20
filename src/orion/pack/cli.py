@@ -27,16 +27,22 @@ def main(argv=None) -> int:
     if a.cmd == "confirm-timeline":
         from orion.distill.review import ReviewQueue
         import json
-        timeline=json.load(open(a.timeline_json)); ReviewQueue([] ,actor=a.role).confirm_timeline(timeline, cache_path=a.cache)
+        try:
+            timeline=json.load(open(a.timeline_json)); ReviewQueue([] ,actor=a.role).confirm_timeline(timeline, cache_path=a.cache)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"error: {exc}", file=sys.stderr); return 2
         print(json.dumps(timeline, sort_keys=True)); return 0
     if a.cmd == "review":
         from orion.distill.review import ReviewQueue
         import json
         claims = [json.loads(x) for x in open(a.claims) if x.strip()]
         q = ReviewQueue(claims, actor=a.role)
-        q.decide(a.claim_id, a.action, dwell_seconds=a.dwell_seconds,
-                 evidence_expanded=a.evidence_expanded,
-                 edit=json.loads(a.edit_json) if a.edit_json else None)
+        try:
+            q.decide(a.claim_id, a.action, dwell_seconds=a.dwell_seconds,
+                     evidence_expanded=a.evidence_expanded,
+                     edit=json.loads(a.edit_json) if a.edit_json else None)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"error: {exc}", file=sys.stderr); return 2
         with open(a.claims, "w") as f:
             for claim in claims: f.write(json.dumps(claim, sort_keys=True) + "\n")
         if a.events: q.write_events(a.events)

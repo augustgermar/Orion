@@ -8,8 +8,8 @@ Acceptance criteria:
 - [x] Review-time instrumentation records dwell by tier, expansion rate, queue burn-down, compression, and budget signals.
 - [x] `reviews/events.jsonl` is append-only, generation/timestamped, and edit events retain prior versions.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
-- [x] Relevant tests pass (`python -m pytest -q`: 67 passed); branch is pushed; PR #11 remains open against main; no merge.
-Status: WIP round two implemented; awaiting cross-provider re-review
+- [x] Relevant tests pass (`python -m pytest -q`: 129 passed); branch is pushed; PR #11 remains open against main; no merge.
+Status: WIP round three fixes implemented; awaiting cross-provider re-review
 Assigned: Codex
 Branch: m1/clustering-review
 ## Checklist
@@ -38,10 +38,10 @@ Unsure: The three transcripts are synthetic repo-authored fixtures, not third-pa
 
 ## Round-two findings and resolutions
 
-- Supersession carries modality, retrospective scope, speaker role/confidence and date metadata from mentions into schema-safe derived claim fields. Auto-supersession requires asserted/hedged author assertions, confidence >= .8, non-retrospective scope, ordered distinct dates at month/day precision, and deterministic lexical position continuity. Unrelated, hypothetical, retrospective, low-confidence and equal-date cases remain non-superseding.
+- Supersession carries modality, retrospective scope, speaker role/confidence and date metadata through schema-safe claim notes. Auto-supersession requires asserted/hedged author assertions, confidence >= .8, non-retrospective scope, ordered distinct dates at month/day precision, and conservative adjacent lexical continuity. Unrelated, hypothetical, retrospective, low-confidence and equal-date cases remain non-superseding.
 - Timeline fingerprints include claim content and edges. Confirmation appends records, reads them on re-detection, and invalidates when content changes. The CLI exposes `confirm-timeline`.
 - Review events persist tier. Reports include tier dwell, session length/break signal, burn-down by tier, and a budget signal. Claims-per-catalog-hour is explicitly not implemented because this slice has no catalog-hour/source-type input.
 
 ## Tests and limitations
 
-Focused regressions cover every round-two fix and execute the estimation gold through `cluster_mentions` then `position_timelines`. Continuity is intentionally conservative lexical matching; semantic equivalence beyond shared substantive terms remains future work. No unimplemented instrumentation is claimed here.
+Focused regressions cover the clustering, review, timeline, corpus, and instrumentation gates and execute the estimation gold through `cluster_mentions` then `position_timelines`. Continuity is intentionally conservative adjacent lexical matching; semantic equivalence beyond shared substantive terms remains future work. No unimplemented instrumentation is claimed here.

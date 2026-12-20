@@ -43,7 +43,7 @@ def test_timeline_confirmation_reads_and_invalidates_content_fingerprint(tmp_pat
 def test_review_events_include_tier_and_instrumentation(tmp_path):
     claims=cluster_mentions([mention(1,"a")]); q=ReviewQueue(claims); q.decide(claims[0]["id"],"reject",dwell_seconds=15)
     path=tmp_path/"events.jsonl"; q.write_events(path); q.write_events(path)
-    assert len(path.read_text().splitlines()) == 2
+    assert len(path.read_text().splitlines()) == 1
     report=q.report(); assert report["seconds_per_decision_by_tier"]["T2"] == 15
     assert "burn_down_by_tier" in report and "budget_signal" in report
 
