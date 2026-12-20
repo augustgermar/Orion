@@ -1,6 +1,6 @@
 # Orion — Design Spec (v0.1)
 
-*Codename "Orion"; public name TBD before publishing (avoid confusion with Orion Taraban's product). Status: revised design spec, 2026-12-19. License: MIT. Supersedes SPEC-v0.md; see §14 changelog for objection-by-objection mapping.*
+*Status: revised design spec, 2026-12-19. License: MIT. Supersedes SPEC-v0.md; see §14 changelog for objection-by-objection mapping.*
 
 ## 1. What Orion is
 
@@ -28,7 +28,7 @@ Design inputs borrowed (ideas; see §11 for license boundaries):
 ### 2.1 Original five (2026-12-19)
 
 1. **Supersede by date is the default.** When a newer claim contradicts an older one, the newer wins automatically — but every supersession surfaces in the author evaluation, so the author confirms they are comfortable with the current position before it ships. Supersede is reversible; the old claim is retained, marked, never deleted. (v0.1 defines what "date" and "contradicts" mean mechanically, §4.2/§5.3 — mechanism, not relitigation.)
-2. **Voice is in v0.** The author trains a voice model on their own voice via a recitation process (reading prepared text aloud, as Orion Taraban did). The voice profile lives in the pack under the same consent and provenance rules as claims: whose voice, trained on what, authorized how.
+2. **Voice is in v0.** The author trains a voice model on their own voice via a recitation process (reading prepared text aloud). The voice profile lives in the pack under the same consent and provenance rules as claims: whose voice, trained on what, authorized how.
 3. **The fidelity ship gate is the author's comfort, not a number.** The author reviews example responses and iterates — as many review rounds as they want — until the results are acceptable to them. No fixed numeric threshold gates release. (Metrics inform the review; they do not override it. See §7. v0.1 adds a zero-known-critical-failure floor *beneath* this gate, decision 10 below — it bounds the gate, it does not replace it.)
 4. **Business shape:** MIT engine + paid service (pack building, hosting, safety, updates) aimed at mid-tier creators. Framework first; a private, unshippable pack is the proof/demo.
 5. **Collaboration:** August owns spec and architecture. Thufir is orchestrator/decider with merge authority, including rejecting PRs with thin provenance. Claude and Dot/Codex implement and cross-review; **the author of a PR never merges it**; reviewer is a different provider than the author. CI (tests/lint/typecheck) is the arbiter when agents disagree. Every PR declares: what changed, why, what was not done, what the author is unsure about.
@@ -458,7 +458,6 @@ Each milestone lands via PRs under the §2.1.5 rules: cross-provider review, aut
 
 Resolved since v0: OQ2 shape (deferral to M2, issue #3 — decision 12), OQ3 shape (hosted default + local path, models at M3 — decision 11), OQ5 (canonical-claim caps + tiered review + ≤15–20 author-hours/100 h budget target, M1-instrumented — §5.4), OQ6 (interview-seeded, claim-grounded, author-edited constitution — §4.3).
 
-1. **Public name.** "Orion" is a codename with confusion/trademark risk vs Orion Taraban's product. Name needed before public repo.
 2. **Pinned model profiles (issue #3, due before M2).** Dot names embedding, local-generation, and TTS candidates with license/size/speed notes; August selects; profiles recorded per §7.4.
 3. **Review UX.** CLI review is fine for us; creators need a web review interface. Is that M6 service tooling or earlier, given review is the sales artifact?
 4. **Multi-author / role personas.** CAL-style librarian (two libraries, different roles) is a known future pack type; does v0 schema need library-role separation now, or is it a v1 extension?

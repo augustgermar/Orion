@@ -1,10 +1,10 @@
-# Orion (codename)
+# Orion
 
 **An open-source framework for building persona packs: versioned, author-reviewable records of what a person argues, how they reason, and how they sound — where every claim carries dated provenance back to a source passage.**
 
 Orion turns an *authorized* body of work — lectures, podcasts, essays, interviews, books — into a **persona pack**. A runtime then answers in that person's framework: citing its sources, labeling inference as inference, admitting where the record runs out, and narrating how a position changed over time instead of presenting one timeless view.
 
-> **Status:** early development. M0 (spec, schema, validator, CI) is complete; M1 (the distiller) is in progress. "Orion" is a codename — the public name is TBD before this repo goes public, to avoid confusion with existing products. License: MIT.
+> **Status:** early development. M0 (spec, schema, validator, CI) is complete; M0 and M1 (the distiller) are complete; M2 (runtime) is in progress. License: MIT.
 
 ## The problem
 
@@ -120,7 +120,7 @@ Single repo, Python core (CLI + library), SQLite storage, provider-agnostic mode
 As of 2026-12-19:
 
 - **M0 — complete.** Spec (v0.1, after adversarial review), JSON Schemas, pack validator (anchor resolution, basis/lifecycle, privacy defaults, constitution staleness), CI with a fail-closed privacy contract — only records explicitly marked `privacy: public` can surface in public retrieval; missing privacy defaults to author-only. Model candidates recorded as an ADR (embedding, local generation, TTS); adoption is the architecture owner's call, deferred.
-- **M1 — in progress.** Ingest and mention extraction merged (119 tests; repeated anchor snippets resolve as ambiguous, never first-match). Clustering and the review CLI are in fix rounds under cross-provider review — supersession gating, timeline confirmation, instrumentation honesty, and regression coverage are the current blockers. It has started; it has not yet earned the word "done."
+- **M1 — complete.** Ingest, mention extraction, clustering, and the review CLI merged under cross-provider review (182 tests; supersession gating, timeline confirmation, canary instrumentation, and can-fail regression coverage verified independently).
 
 Test fixtures are synthetic so far, declared as such. Real authorized transcripts are the next corpus step.
 
@@ -154,4 +154,4 @@ See `WORKFLOW.md` for the checkpoint/recovery protocol and `tasks/` for per-issu
 
 ## License
 
-MIT. Codename "Orion"; public name TBD.
+MIT.
