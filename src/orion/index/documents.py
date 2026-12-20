@@ -134,6 +134,26 @@ def _dedupe(items) -> tuple:
     return tuple(out)
 
 
+def _author_labels(sources: list[dict] | None) -> dict[str, dict[str, bool]]:
+    """sources.yaml `speakers[{label, person, is_author}]` -> {source_id: {label: is_author}}. Malformed -> error."""
+    out: dict[str, dict[str, bool]] = {}
+    for s in sources or []:
+        if not isinstance(s, dict) or not isinstance(s.get("id"), str):
+            raise InvalidRecordError("sources entry needs a string id")
+        labels: dict[str, bool] = {}
+        for sp in s.get("speakers") or []:
+            if not isinstance(sp, dict) or not isinstance(sp.get("label"), str) or not isinstance(sp.get("is_author"), bool):
+                raise InvalidRecordError(f"{s['id']}: speakers entries need a string label and boolean is_author")
+            labels[sp["label"]] = sp["is_author"]
+        out[s["id"]] = labels
+    return out
+
+
+def _speakers(labels: list, known: dict[str, bool]) -> list[dict]:
+    """[{label, is_author}]; is_author is None when the source manifest does not say (never guessed)."""
+    return [{"label": str(l), "is_author": known.get(l)} for l in labels]
+
+
 def documents_from_pack(pack_dir: str | Path) -> list[IndexDocument]:
     """Map a pack folder to index documents. Does not schema-validate (run
     `orion-pack validate` first); it does enforce what retrieval depends on."""
@@ -146,10 +166,24 @@ def documents_from_pack(pack_dir: str | Path) -> list[IndexDocument]:
             chunks.append(json.loads(f.read_text(encoding="utf-8")))
         except json.JSONDecodeError as exc:
             raise InvalidRecordError(f"{f.name}: invalid JSON ({exc.msg})") from exc
-    return documents_from_records(claims, mentions, chunks)
+    sources = None
+    sp = pack / "sources.yaml"
+    if sp.is_file():
+        import yaml
+        try:
+            loaded = yaml.safe_load(sp.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise InvalidRecordError(f"sources.yaml: invalid YAML ({exc})") from exc
+        if not isinstance(loaded, dict) or not isinstance(loaded.get("sources", []), list):
+            raise InvalidRecordError("sources.yaml: expected a mapping with a sources list")
+        sources = loaded.get("sources", [])
+    return documents_from_records(claims, mentions, chunks, sources)
 
 
-def documents_from_records(claims: list[dict], mentions: list[dict], chunks: list[dict]) -> list[IndexDocument]:
+def documents_from_records(claims: list[dict], mentions: list[dict], chunks: list[dict],
+                           sources: list[dict] | None = None) -> list[IndexDocument]:
+    """`sources` (optional, the sources.yaml list) supplies the manifest speaker->is_author flags."""
+    author_of = _author_labels(sources)
     docs: list[IndexDocument] = []
     adopted_mentions: set[str] = set()
     rejected_mentions: set[str] = set()
@@ -178,7 +212,10 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
             citations=_dedupe(_cite(e["source_id"], e["locator"], e["chunk_id"]) for e in c.get("evidence", [])),
             meta={"topic": c.get("topic"), "qualifiers": quals, "asserted_as_of": c.get("asserted_as_of"),
                   "valid_from": c.get("valid_from"), "valid_to": c.get("valid_to"),
-                  "contrasts_with": contrasts, "evidence_ids": list(dict.fromkeys(e["chunk_id"] for e in c.get("evidence", [])))},
+                  "contrasts_with": contrasts, "basis": c.get("basis"),
+                  "cited_as": [{"claim_id": c["id"], "chunk_id": e["chunk_id"], "role": e.get("role"), "speaker": e.get("speaker")}
+                               for e in c.get("evidence", [])],
+                  "evidence_ids": list(dict.fromkeys(e["chunk_id"] for e in c.get("evidence", [])))},
         ))
 
     for ch in chunks:
@@ -189,14 +226,18 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
             lifecycles = {c.get("lifecycle", "current") for c in citing}
             lifecycle = "current" if lifecycles & {"current", "contested"} else "superseded"
             privacy = most_restrictive(normalize_privacy(c.get("privacy")) for c in citing)
+            cited_as = [{"claim_id": c["id"], "chunk_id": cid, "role": e.get("role"), "speaker": e.get("speaker")}
+                        for c in citing for e in c.get("evidence", []) if e["chunk_id"] == cid]
             docs.append(IndexDocument(cid, LANE_EVIDENCE, ch["text"], ch["text"], privacy, lifecycle, cite,
-                                      {"speakers": list(ch.get("speakers", [])), "cited_by": sorted({c["id"] for c in citing})}))
+                                      {"speakers": _speakers(ch.get("speakers", []), author_of.get(ch["source_id"], {})),
+                                       "cited_as": cited_as, "cited_by": sorted({c["id"] for c in citing})}))
         elif cid in chunk_refs_rejected:
             continue  # tied to author-rejected material: not retrievable at all
         else:
             # Uncited chunk: the schema has no public flag for it -> author-only.
             docs.append(IndexDocument(cid, LANE_UNREVIEWED, ch["text"], ch["text"], "author-only",
-                                      UNREVIEWED_LIFECYCLE, cite, {"speakers": list(ch.get("speakers", []))}))
+                                      UNREVIEWED_LIFECYCLE, cite,
+                                      {"speakers": _speakers(ch.get("speakers", []), author_of.get(ch["source_id"], {}))}))
 
     for m in mentions:
         if m["id"] in adopted_mentions or m["id"] in rejected_mentions:
@@ -205,5 +246,8 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
         # Verbatim, pipeline-resolved quote only; never the stance paraphrase.
         docs.append(IndexDocument(m["id"], LANE_UNREVIEWED, ev["quote_short"], ev["quote_short"], "author-only",
                                   UNREVIEWED_LIFECYCLE, (_cite(ev["source_id"], ev["locator"], ev.get("chunk_id")),),
-                                  {"speaker": m.get("speaker")}))
+                                  {"speaker": m.get("speaker"),
+                                   # mention.speaker is the pipeline-normalised role ("author" or not); not a manifest label
+                                   "speakers": [{"label": m.get("speaker"), "is_author": m.get("speaker") == "author"}]
+                                   if isinstance(m.get("speaker"), str) else []}))
     return docs

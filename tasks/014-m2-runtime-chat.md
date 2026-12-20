@@ -1,0 +1,63 @@
+# Task: 014-m2-runtime-chat
+Goal: Implement the deterministic, offline M2 runtime contract from SPEC-v0.1 §6.
+Acceptance criteria: fixed-template untrusted-data prompt assembly; sentence-level citation entailment checks; typed gap admission with framework-inference labeling; fail-closed safety gate; tenant-keyed opt-in memory isolation; deterministic CLI chat; structured traces/audit events; malformed-input handling; no model/network dependency in CI.
+Status: in-review (round 3: Dot/Codex blockers 1-3 implemented; awaiting Dot/Codex cross-review)
+Assigned: Dot/Codex/Luna (round 1); Claude/Sonnet (round 2 and round 3 fixes)
+Branch: m2/runtime-chat (rebased onto main after #16, so it consumes the real `orion.index`)
+
+## Checklist
+- [x] Read SPEC-v0.1 §6, ADR-005/DECISIONS.md, WORKFLOW.md, and existing retrieval/privacy/schema tests.
+- [x] Create task state before implementation.
+- [x] Implement runtime modules and CLI.
+- [x] Round 2: all nine Claude review blockers implemented (below), each with can-fail tests.
+- [x] Mutation spot-checks (below); full `pytest` and `reviews/claude/check.py` green.
+- [x] Round 3: all three Dot/Codex blockers implemented (below), each with can-fail tests.
+- [x] Pushed (fast-forward, no force needed); PR #15 stays open against `main`, not merged. Author never merges.
+
+## Round-2 changes (maps to Claude review blockers 1-9)
+1. **Critic wired in** (`runtime/critic.py`, `engine.py`): every drafted sentence carries evidence IDs and is checked against only the items it cites (whole-token coverage, polarity, never/always/sometimes quantifier reversal, dropped `only/unless/if` conditions, superseded-as-current, unknown/unreviewed citations, qualifier carry-through). Failure -> one retry on the top claim only -> `retrieval_uncertain/critic_failed`. Substring matching and credit-every-ID are gone.
+2. **Typed answers** (`gaps.py`): `classification` in `documented | inference | not_in_record | retrieval_uncertain` plus `reason.code` from a fixed table (e.g. `coverage_below_floor`, `ambiguous_record`, `unreviewed_quotes_only`). Ambiguity (`contested`, `contrasts_with`) is surfaced with both sides cited and none chosen.
+3. **Unreviewed quotes** render in their own labeled verbatim section, never in `sentences`/`citations`, never accepted by the critic as support. Superseded claims are excluded unless a history question (or `--history`); history sentences are labeled `[superseded position]`. A runtime-side lifecycle gate backs up the index filter.
+4. **Real retrieval**: `Runtime` builds/reads an `orion.index` SQLite index (`from_pack`/`from_records`) and calls `orion.index.retrieve`; the M0 `retrieval_contract` stub is no longer used by the runtime.
+5. **Prompt** (`prompt.py`): fixed layers (immutable policy constant -> constitution -> adopted claims -> evidence -> unreviewed quotes -> memory -> request). Data is JSON-encoded with `< > & [ ] /` escaped inside strings; tests prove each delimiter/marker appears once under hostile data in every layer.
+6. **Pack loading**: real `claims.jsonl` with `evidence[]` loads through `documents_from_pack`; malformed records surface as `RuntimeLoadError` (CLI exit 2), not `KeyError`.
+7. **Safety** (`safety.py`): NFKC, zero-width/format/combining removal, punctuation/Unicode-dash folding, leetspeak, repeated-letter collapse, spaced-letter joining; three severity classes; a few non-English phrases; quoted/injected text still blocks; deployment config can extend terms/responses/resources but not disable built-ins; malformed config or input fails closed.
+8. **Memory** (`memory/store.py`): stored per-tenant consent (a per-call flag can only withhold), row/age/length retention, inspect/edit/delete-row/delete/export, tenant-scoped; cross-user, cross-persona and cross-deployment runtime tests; memory is delimited data in the prompt; crisis turns are never written. (A retention bug, stale row list after expiry, was found by the new tests and fixed.)
+9. **CLI/audit**: `orion-chat PACK --user U [--text T | stdin chat] [--json --history --allow-inference --audience --remember --audit-file]`; exit 0 handled / 2 error; `python -m orion.runtime.cli` works. Audit events carry class/reason/counts and a hashed `tenant_ref`; no raw user id or request text.
+
+## Round-3 changes (maps to Dot/Codex blockers 1-3 on 5285fb8)
+1. **Contradictory citations** (`critic.py`, `engine.py`): a sentence now fails if ANY cited item judges `contradiction` or `qualifier_reversal`, even when another cited item supports it. Per-sentence results carry `cited_ids`, `evidence_ids` (supporting), `contradicted_ids`; the runtime trace (`trace.critic[].findings`), `reason.detail.contradicted_ids` and the rendered text ("Contradictory citations ...") all keep the conflicting IDs visible. An unrelated extra citation (low coverage) is still not a contradiction: it passes but is not credited. Tests: `test_runtime_critic.py` (supporting+contradictory in both orders, reversal among citations, unrelated control) and `test_runtime_engine.py` (generator-level and default-extractive paths, control without the contradicting chunk).
+2. **Speaker metadata end to end**: `documents_from_pack` now reads `sources.yaml` (manifest `speakers[{label,is_author}]`; malformed -> `InvalidRecordError`); `documents_from_records(..., sources=None)`. Evidence/unreviewed documents carry `speakers: [{label, is_author}]` (`is_author` is `None` when no manifest says; never guessed) and evidence carries `cited_as: [{claim_id, chunk_id, role, speaker}]` from the citing claims' evidence entries; claims carry `basis` and `cited_as`; mentions carry `speakers`. `orion.index.retrieve` returns all of it on claims, evidence and unreviewed items (stored in SQLite `docs.meta`, covered by the index content hash, so tampering is detected). The critic adds `wrong_speaker` (stored metadata says the author did not assert the passage) and `speaker_unknown` (no metadata: fail closed); both fail the whole sentence like a contradiction and are reported in `misattributed_ids`. Span-level `cited_as` for the sentence's own claim outranks manifest chunk-level flags (a mixed HOST/MARLOWE chunk is judged by the claim's role/speaker). The extractive generator cites only author-voiced passages. Prompt labels now include `basis`, `evidence_roles`, `speakers`, `cited_as`; unreviewed quotes render their speaker. Engine scopes `cited_as` to retrieved claims so hidden/superseded claim IDs do not leak into the prompt (a leak the new fields would otherwise have introduced; caught by an existing test). Tests: `test_runtime_speaker.py` (record -> `IndexDocument` -> SQLite file -> `retrieve` -> `Runtime` -> critic, real example-author pack, tamper detection, wrong-speaker probe rejected at runtime, prompt labels).
+3. **Memory durability** (`memory/store.py`): SQLite-backed, tenant-keyed by `(deployment_id, persona_id, user_id)` on every statement. Tables `consent`, `memory`, `counters`; `PRAGMA user_version` schema check; consent, rows, edits, deletes and the id sequence persist across a fresh `MemoryStore` and across processes. Retention (row cap, age, length) is applied to stored rows on read/write, so a new instance enforces it on rows an older process wrote; unparseable timestamps are treated as expired. `delete()` removes rows and the counter (verified at the file level). `MemoryStore()` is an in-memory SQLite DB; `MemoryStore(path)` is durable. Fail-closed: bad retention config, non-str/Path path, non-database or future-schema file, missing directory -> `MemoryStoreError` (a `ValueError`; CLI exit 2); blank/non-string text raises; injection-shaped row ids are ignored. Crisis turns still never reach the write path (tested with a durable consent). CLI: `--memory-db PATH`. Tests: `test_runtime_memory.py` (restart, retention, isolation in one file, runtime persistence, crisis non-write, malformed inputs), `test_runtime_cli.py` (separate processes).
+- `uv.lock`: no such file exists in the worktree, the branch, PR #15's file list or git history, so there was nothing to remove; `uv.lock` was added to `.gitignore`.
+
+## Mutation sensitivity (manual; not automated in CI)
+Round 2: the 22 mutations listed in the PR body (critic bypass, polarity/condition/quantifier checks, lifecycle gate, escaping, unreviewed render, consent, safety normalisation, CLI wiring, ...) each failed the suite.
+Round 3 (22 further single-line mutations, run with a throwaway script that applies one edit, runs `pytest -x`, and restores the file): any-contradiction rule off; wrong-speaker check off; `speaker_unknown` no longer fails; claim-scoped `cited_as` off; contradicted IDs not rendered; speakers not passed to the critic; extractive generator cites non-author passages; hidden-claim-id scoping off; evidence speakers dropped from retrieval; unreviewed speakers dropped from retrieval; manifest author flag ignored; evidence `cited_as` dropped; prompt speaker labels removed; consent not persisted; memory path ignored (volatile); age expiry off; persona dropped from delete SQL; delete leaves counter; edit not tenant-scoped; row cap off; CLI `--memory-db` ignored; crisis turn written to memory. First run: 20 caught, 2 survived (persona dropped from the delete filter; edit not tenant-scoped) because the isolation test never exercised them; the test was tightened and all 22 are now caught.
+The memory tests also contain in-suite mutants (volatile store, consent-in-process-only, no-op delete, no-op edit, persona-blind read, Runtime ignoring the injected store) that the durability/isolation contracts must reject.
+
+## Decisions made
+- Deterministic extractive generator is the default; a model-backed generator plugs in via `generator=` and goes through the same critic. No model/network in CI.
+- Tenant identity is the exact `(deployment_id, persona_id, user_id)` tuple; memory is SQLite-backed (durable with a path, in-memory without).
+- A cited passage that contradicts, reverses a qualifier, or was not voiced by the author poisons the sentence; it is not merely ignored.
+- `is_author` is never guessed: no manifest means `None`, and the critic treats unknown speaker as failure.
+- Embedding-only hits never count toward coverage (index rule) and are not offered as "closest documented".
+- Dropped the keyword (`why/how/framework`) inference heuristic: inference is opt-in only and, offline, emits only a label plus the closest lexically-supported claims.
+
+## Known limits (do not overclaim)
+- Critic is lexical: conservative (will refuse some valid paraphrases), no semantic entailment. Speaker checks are only as fine as stored metadata: manifest flags are per chunk (a mixed chunk with the author present is not split by span), and claim-level `cited_as` comes from the claim's own evidence entries. Because the critic is strict, a claim whose cited chunk contradicts it now yields `critic_failed` instead of an answer.
+- Existing index files built before this change carry the old `meta` shape and must be rebuilt (the runtime rebuilds per process).
+- Safety is pattern-based with a handful of non-English phrases; it over-blocks by design (e.g. any "suicide" mention) and is not a multilingual classifier. Hotline numbers are deployment config, not shipped.
+- Memory: SQLite durable, but no encryption at rest, no cross-process locking beyond SQLite's, and retention config is per `MemoryStore` instance (not stored in the database); retention is row/age/length only. No CLI subcommands for inspect/export/edit/delete (library API only).
+- `inference` offline carries no generated content. Rate/cost controls (§6.4) are not implemented.
+- Index is rebuilt per process from the pack (temporary SQLite); a prebuilt-index CLI flag is not provided.
+
+## Files touched
+- src/orion/runtime/{engine,critic,gaps,prompt,safety,cli,errors,__init__}.py, src/orion/memory/{store,__init__}.py, src/orion/index/{documents,retrieve}.py, .gitignore
+- tests/runtime_support.py, tests/test_runtime_{critic,prompt,safety,memory,engine,cli,speaker}.py (replaces tests/test_runtime_chat.py)
+- tasks/014-m2-runtime-chat.md
+
+## Handoff note (update before ending any session)
+Done: round-3 fixes for Dot/Codex blockers 1-3; full pytest (468) and `reviews/claude/check.py` pass; branch pushed as a fast-forward (no force).
+Next: Dot/Codex cross-review at the exact head named in the PR; author does not merge.
+Unsure: whether the strict "any wrong-speaker/unknown-speaker citation fails the sentence" rule is too aggressive for real packs with sparse manifests; whether over-blocking safety and the 0.85 coverage threshold are acceptable defaults.

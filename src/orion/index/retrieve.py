@@ -178,14 +178,17 @@ def retrieve(path: str | Path, ctx: TenantContext, query: str, provider: Embeddi
             if lane == LANE_CLAIM:
                 item = {"id": doc_id, "kind": "position", "text": text, "lifecycle": lifecycle, "citations": citations,
                         "qualifiers": m.get("qualifiers", []), "asserted_as_of": m.get("asserted_as_of"),
-                        "valid_from": m.get("valid_from"), "valid_to": m.get("valid_to"), "score": score}
+                        "valid_from": m.get("valid_from"), "valid_to": m.get("valid_to"), "basis": m.get("basis"), "cited_as": m.get("cited_as", []),
+                        "score": score}
                 results["claims"].append(item)
             elif lane == LANE_EVIDENCE:
                 results["evidence"].append({"id": doc_id, "kind": "evidence", "text": text, "lifecycle": lifecycle,
-                                            "citations": citations, "score": score})
+                                            "citations": citations, "speakers": m.get("speakers", []),
+                                            "cited_as": m.get("cited_as", []), "score": score})
             else:
                 results["unreviewed_quotes"].append({"id": doc_id, "kind": "unreviewed_quote", "label": UNREVIEWED_LABEL,
-                                                     "text": text, "citations": citations, "score": score})
+                                                     "text": text, "citations": citations, "speakers": m.get("speakers", []),
+                                                     "score": score})
             trace_selected.append({"id": doc_id, "lane": lane, "fused_score": score,
                                    **{k: f[k] for k in ("fts_rank", "fts_score", "embedding_rank", "embedding_score")}})
 
