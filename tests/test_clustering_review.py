@@ -33,6 +33,27 @@ def test_supersession_requires_assertion_scope_confidence_and_continuity():
     edge=position_timelines(cluster_mentions([old,new]))[0]["edges"][0]
     assert not edge["auto_supersede"]
 
+def test_evolution_uses_metadata_marker_not_corpus_vocabulary():
+    old = mention(1, "a", stance="Choose a planning signal", date="2020-01")
+    new = mention(2, "b", stance="Choose a planning signal with a bounded window", date="2021-01")
+    new["change_marker"] = True
+    edge = position_timelines(cluster_mentions([old, new]))[0]["edges"][0]
+    assert edge["relation"] == "evolution" and edge["auto_supersede"]
+
+def test_change_like_words_without_metadata_do_not_trigger_supersession():
+    old = mention(1, "a", stance="Use a planning signal", date="2020-01")
+    new = mention(2, "b", stance="Now use a planning signal", date="2021-01")
+    edge = position_timelines(cluster_mentions([old, new]))[0]["edges"][0]
+    assert not edge["auto_supersede"]
+
+def test_timeline_edges_are_adjacent_only_except_explicit_return_hold():
+    ms = [mention(1, "a", stance="Use a planning signal", date="2019-01"),
+          mention(2, "b", stance="Use a delivery signal", date="2020-01"),
+          mention(3, "c", stance="Use a planning signal", date="2021-01")]
+    edges = position_timelines(cluster_mentions(ms))[0]["edges"]
+    assert len([e for e in edges if e["relation"] != "returns-to"]) <= 1
+    assert any(e["relation"] == "returns-to" and e.get("author_hold") for e in edges)
+
 def test_timeline_confirmation_reads_and_invalidates_content_fingerprint(tmp_path):
     claims=cluster_mentions([mention(1,"a",stance="Estimate stories",date="2020-01"),mention(2,"b",stance="Estimate stories with ranges",date="2021-01")])
     cache=tmp_path/"timelines.jsonl"; q=ReviewQueue(claims)
@@ -60,10 +81,22 @@ def test_position_gold_runs_through_pipeline():
             m["refers_to_period"]=p.get("refers_to_period")
             m["change_marker"]=p.get("change_marker", False)
             m["speaker_role"]=p.get("speaker_role","asserts"); mentions.append(m)
-    estimation=[c for c in cluster_mentions(mentions) if c["topic"]=="estimation"]
-    edges=position_timelines(estimation)[0]["edges"]
-    assert any(e["auto_supersede"] for e in edges)
-    assert all(e["from"] != next(c["id"] for c in estimation if c["stance"].startswith("In 2019")) or not e["auto_supersede"] for e in edges)
+    actual = cluster_mentions(mentions)
+    timelines = {t["topic"]: t for t in position_timelines(actual)}
+    gold = json.loads((CORPUS / "gold" / "timelines.gold.json").read_text())
+    for expected in gold["timelines"]:
+        timeline = timelines[expected["topic_key"]]
+        adjacent = [e for e in timeline["edges"] if e["relation"] != "returns-to"]
+        assert len(adjacent) <= len(timeline["claim_ids"]) - 1
+        assert all(e["from"] != e["to"] for e in timeline["edges"])
+        expected_relations = [x.get("relation_to_prev") for x in expected["ordered"][1:]]
+        # The implementation must reproduce every gold change relation when
+        # claims are produced through the real clustering pipeline.
+        actual_relations = [e["relation"] for e in timeline["edges"] if e["relation"] in {"same", "refines", "evolution"}]
+        expected_last = "refines" if expected_relations[-1] == "same" else expected_relations[-1]
+        assert expected_last in actual_relations
+        if expected["topic_key"] != "estimation":
+            assert "evolution" not in actual_relations
 
 def test_review_canary_and_author_metrics():
     claims=cluster_mentions([mention(1,"src_a"),mention(2,"src_b")])

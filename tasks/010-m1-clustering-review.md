@@ -3,13 +3,13 @@ Goal: Build deterministic mention clustering into canonical claims, qualifier-un
 Acceptance criteria:
 - [x] Mention clustering produces schema-shaped canonical claims with qualifier union and post-collection scope/variance flags, speaker role/confidence, and derived recency.
 - [x] Tiered review CLI persists adopt/edit/reject with selectable author/editor roles, edit payloads, dwell and expansion telemetry.
-- [x] Position timelines gate supersession to ordered distinct month/day author assertions and expose confirmation fingerprints.
+- [x] Position timelines gate supersession to ordered distinct month/day author assertions, use metadata change markers, and expose confirmation fingerprints.
 - [x] Review queue uses generated perturbed copies at 3–5%; canaries never mutate claims or enter packs.
 - [x] Review-time instrumentation records dwell by tier, expansion rate, queue burn-down, compression, and budget signals.
 - [x] `reviews/events.jsonl` is append-only, generation/timestamped, and edit events retain prior versions.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
 - [x] Relevant tests pass (`python -m pytest -q`: 133 passed); `python reviews/claude/check.py` passes; branch is pushed; PR #11 remains open against main; no merge.
-Status: Round five fixes implemented; ready for Claude/Sonnet cross-review
+Status: Round six fixes implemented; ready for Claude/Sonnet cross-review #7
 Assigned: Codex
 Branch: m1/clustering-review
 ## Checklist
@@ -32,8 +32,8 @@ Branch: m1/clustering-review
 Corpus provenance: imported verbatim from `origin/m1/ingest-extraction` (PR #12), commit `a7ccb0f`, under the dedicated `corpus/m1/` namespace. It contains three repo-authored fictional-author transcripts with `author-owned` rights metadata, gold annotations including the estimation position change, and a ten-source synthetic repetition stress corpus. No branch merge was performed and no unrelated files were overwritten.
 
 Handoff note (update before ending any session)
-Done: Round five closes schema validation, generic A→B→A author hold (`returns-to`), author-only CLI confirmation, clean malformed-input rc2 handling, and isolated schema/timeline/CLI regressions. Full pytest is 133 passed and the Claude checker is OK.
-Next: Claude/Sonnet cross-review at the pushed checkpoint; author does not merge.
+Done: Round six removes corpus-vocabulary evolution heuristics, limits normal relation edges to adjacent positions, exercises the gold pipeline, and keeps non-verbatim returns on author hold. CLI, schema, canary, fingerprint, and review-gate regressions remain isolated.
+Next: run full pytest and `python reviews/claude/check.py`, push the checkpoint, and leave PR #11 open for Claude/Sonnet cross-review #7; author does not merge.
 Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this remains documented in `corpus/m1/README.md`.
 
 ## Round-two findings and resolutions
@@ -44,4 +44,4 @@ Unsure: The three transcripts are synthetic repo-authored fixtures, not third-pa
 
 ## Tests and limitations
 
-Focused regressions cover the clustering, review, timeline, corpus, and instrumentation gates and execute the estimation gold through `cluster_mentions` then `position_timelines`. Continuity is intentionally conservative adjacent lexical matching; semantic equivalence beyond shared substantive terms remains future work. No unimplemented instrumentation is claimed here.
+Focused regressions cover the clustering, review, timeline, corpus, and instrumentation gates and execute the estimation gold through `cluster_mentions` then `position_timelines`. Change detection is metadata-driven; continuity remains deterministic lexical/qualifier matching, so semantic paraphrases without shared normalized terms remain future work and are held rather than silently superseded.
