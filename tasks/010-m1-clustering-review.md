@@ -8,8 +8,8 @@ Acceptance criteria:
 - [x] Review-time instrumentation records dwell by tier, expansion rate, queue burn-down, compression, and budget signals.
 - [x] `reviews/events.jsonl` is append-only, generation/timestamped, and edit events retain prior versions.
 - [x] Shared deterministic corpus covers three authorized transcripts, one position change, and synthetic repetition stress.
-- [x] Relevant tests pass (`python -m pytest -q`: 129 passed); `python reviews/claude/check.py` passes; branch is pushed; PR #11 remains open against main; no merge.
-Status: Round four fixes implemented; ready for Claude re-review
+- [x] Relevant tests pass (`python -m pytest -q`: 133 passed); `python reviews/claude/check.py` passes; branch is pushed; PR #11 remains open against main; no merge.
+Status: Round five fixes implemented; ready for Claude/Sonnet cross-review
 Assigned: Codex
 Branch: m1/clustering-review
 ## Checklist
@@ -32,9 +32,9 @@ Branch: m1/clustering-review
 Corpus provenance: imported verbatim from `origin/m1/ingest-extraction` (PR #12), commit `a7ccb0f`, under the dedicated `corpus/m1/` namespace. It contains three repo-authored fictional-author transcripts with `author-owned` rights metadata, gold annotations including the estimation position change, and a ten-source synthetic repetition stress corpus. No branch merge was performed and no unrelated files were overwritten.
 
 Handoff note (update before ending any session)
-Done: Closed round-four position/timeline and CLI gates; full pytest is 129 passed and the Claude checker is OK.
-Next: Claude re-review of the pushed checkpoint; author does not merge.
-Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this is documented in `corpus/m1/README.md` and PR #12's task state.
+Done: Round five closes schema validation, generic A→B→A author hold (`returns-to`), author-only CLI confirmation, clean malformed-input rc2 handling, and isolated schema/timeline/CLI regressions. Full pytest is 133 passed and the Claude checker is OK.
+Next: Claude/Sonnet cross-review at the pushed checkpoint; author does not merge.
+Unsure: The three transcripts are synthetic repo-authored fixtures, not third-party recordings; this remains documented in `corpus/m1/README.md`.
 
 ## Round-two findings and resolutions
 
