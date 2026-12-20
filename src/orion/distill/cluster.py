@@ -61,24 +61,23 @@ def position_timelines(claims, confirmed_fingerprints=None):
     out=[]
     for topic in sorted({c["topic"] for c in claims}):
         cs=sorted((c for c in claims if c["topic"]==topic),key=lambda c:(_parse(c.get("asserted_as_of")) or date.max,c["id"])); edges=[]
+        # Timeline edges are only between adjacent dated claims.  A marker can
+        # classify an adjacent change, but never bridge over an intervening
+        # claim.
         pairs = [(cs[index], cs[index + 1]) for index in range(len(cs) - 1)]
-        # An explicit extraction marker may link a change to its prior related
-        # position even when intervening same-topic claims are unrelated.
-        for new in cs:
-            if _change_marker(new):
-                prior = [old for old in cs if (_parse(old.get("asserted_as_of")) or date.max) < (_parse(new.get("asserted_as_of")) or date.max) and _continuous(old, new)]
-                if prior:
-                    candidate = max(prior, key=lambda c: (_parse(c.get("asserted_as_of")) or date.min, c["id"]))
-                    if (candidate, new) not in pairs: pairs.append((candidate, new))
         for old, new in pairs:
           continuous=_continuous(old,new)
+          same_date = _parse(old.get("asserted_as_of")) == _parse(new.get("asserted_as_of"))
           confident=min(old.get("derived",{}).get("speaker_min_confidence",0),new.get("derived",{}).get("speaker_min_confidence",0)) >= .8
-          safe=bool(continuous and confident and _eligible(old) and _eligible(new) and _parse(old["asserted_as_of"]) < _parse(new["asserted_as_of"]) and {_mode(old),_mode(new)} <= {"asserted","hedged"})
+          safe=bool(continuous and not same_date and confident and _eligible(old) and _eligible(new) and _parse(old["asserted_as_of"]) < _parse(new["asserted_as_of"]) and {_mode(old),_mode(new)} <= {"asserted","hedged"})
           if continuous:
             returns = _claim_signature(old) == _claim_signature(new)
             marker = _change_marker(new)
             relation = "returns-to" if returns else ("evolution" if safe and marker else "refines")
-            edges.append({"from":old["id"],"to":new["id"],"relation":relation,"auto_supersede":safe and marker and not returns,"confirmed":False})
+            edge = {"from":old["id"],"to":new["id"],"relation":relation,"auto_supersede":safe and marker and not returns,"confirmed":False}
+            if same_date:
+                edge.update(relation="same-date-hold", auto_supersede=False, author_hold=True)
+            edges.append(edge)
         # A claim whose same stance is asserted on both sides of an intervening
         # position is a return, not a silent merge/supersession. Hold it for the
         # author because the cluster retains the two A occurrences together.
