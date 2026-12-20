@@ -29,6 +29,7 @@ class ReviewQueue:
   return c
  def confirm_timeline(self,timeline,*,confirmed_by='author',cache_path=None):
   if confirmed_by!='author': raise ReviewError('only author confirms timelines')
+  if not timeline.get('fingerprint'): raise ReviewError('timeline fingerprint is required')
   rec={'fingerprint':timeline['fingerprint'],'confirmed':True,'confirmed_by':confirmed_by,'timestamp':_now()}; timeline['confirmed']=True
   if cache_path:
    p=Path(cache_path); p.parent.mkdir(parents=True,exist_ok=True)
@@ -52,5 +53,10 @@ class ReviewQueue:
   return {'decisions':d,'seconds_per_decision':sum(e['dwell_seconds'] for e in self.events)/(d or 1),'seconds_per_decision_by_tier':{k:sum(v)/len(v) for k,v in by.items()},'edit_rate':sum(e['action']=='edit' for e in self.events)/(d or 1),'reject_rate':sum(e['action']=='reject' for e in self.events)/(d or 1),'evidence_expansion_rate':sum(e['evidence_expanded'] for e in self.events)/(d or 1),'mention_to_claim_compression_ratio':sum(c.get('mention_count',1) for c in self.claims)/(len(self.claims) or 1),'claims_remaining':sum(c.get('review')=='pending' for c in self.claims),'burn_down_by_tier':tiers,'budget_hours':self.budget_hours,'budget_signal': 'within-budget' if sum(e['dwell_seconds'] for e in self.events)/3600 <= self.budget_hours else 'over-budget','session_length_seconds':sum(e['dwell_seconds'] for e in self.events),'break_suggested':sum(e['dwell_seconds'] for e in self.events)>=900,'canary_count':len(self.canaries),'canary_catch_rate':rate if self.canaries else 1.0,'slow_down_prompt':bool(self.canary_events and rate<1)}
  def write_events(self,path):
   p=Path(path); p.parent.mkdir(parents=True,exist_ok=True)
+  existing=p.read_text().splitlines() if p.exists() else []
+  seen=set(existing)
   with p.open('a') as f:
-   for e in self.events: f.write(json.dumps(e,sort_keys=True)+'\n')
+   for e in self.events:
+    line=json.dumps(e,sort_keys=True)
+    if line not in seen:
+     f.write(line+'\n'); seen.add(line)
