@@ -183,6 +183,12 @@ def build_mention(raw: dict, *, entry: dict, t: Transcript, win: dict[str, Chunk
         if min(x.conf for x in turns) < opt.min_speaker_confidence or max(x.overlap for x in turns) > opt.max_overlap_ratio:
             ex.low_confidence_turns.update(x.index for x in turns)
             raise _Reject("low-speaker-confidence", f"turns {[x.index for x in turns]}")
+    if role == "context" and labels and labels <= {"quoted-other", "epigraph",
+                                                     "footnote", "editor", "heading"}:
+        # Book attribution: quoted/footnote/editor words alone are not context
+        # for an author position; context requires author narration in span.
+        raise _Reject("context-without-author",
+                      f"evidence spans only non-author roles {sorted(labels)}")
     if role == "assents":
         prev = turns[0].index - 1
         if prev < 0 or t.turns[prev].label in author:

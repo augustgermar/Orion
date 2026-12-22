@@ -216,7 +216,7 @@ def segment_book(book, entry: dict, opt: SegmentOptions = SegmentOptions()) -> l
                 blocks.append(u[2])
         first, last = blocks[0], blocks[-1]
         section = list(first.section)
-        locator = (f"{section[-1] if section else 'Front matter'}, "
+        locator = (f"{' > '.join(section) if section else 'Front matter'}, "
                    f"¶{first.paragraph}" + (f"–¶{last.paragraph}" if last.paragraph != first.paragraph else ""))
         roles = tuple(dict.fromkeys(x.role for x in blocks))
         text = book.text[a:b]

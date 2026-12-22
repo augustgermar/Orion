@@ -317,3 +317,76 @@ def test_end_to_end_cluster_review_and_fts_retrieval_probe(tmp_path):
         assert hits, query
         assert any(chapter in cite["locator"] for h in hits for cite in h["citations"]), (query, hits)
         assert all(h["score"] > 0 for h in hits)
+
+
+# ---------- review fixes (PR #17: Duncan + Codex bot findings) ----------
+
+def test_editor_attribution_inherits_through_nested_sections():
+    text = ("# Editor's Introduction\n\nIntro prose by the editor.\n\n"
+            "## Historical context\n\nMore editor prose, still not the author.\n\n"
+            "# Chapter One\n\nThe author's own chapter text.\n")
+    entry = {"id": "src_t", "generation": 1, "type": "book", "author": "A", "text": {},
+             "rights_basis": {"kind": "public-domain"}}
+    b = bk.build_book(text.encode(), entry, "b.md")
+    paras = [(x.role, b.text[x.start:x.end]) for x in b.blocks if x.kind == "paragraph"]
+    assert paras[0][0] == paras[1][0] == "editor"
+    assert paras[2][0] == "author"
+    chunks = segment_book(b, entry)
+    assert all("Historical context" not in c.text and "More editor" not in c.text
+               for c in chunks)
+
+
+def test_multi_paragraph_footnote_continuation_stays_context_only():
+    text = ("# Chapter One\n\nAuthor text with a note.[^1] More author text.\n\n"
+            "[^1]: Editor note, first paragraph.\n\n"
+            "    Second footnote paragraph, indented continuation.\n\n"
+            "Author resumes after the note.\n")
+    entry = {"id": "src_t", "generation": 1, "type": "book", "author": "A", "text": {}}
+    b = bk.build_book(text.encode(), entry, "b.md")
+    foot = [x for x in b.blocks if x.kind == "footnote"]
+    assert len(foot) == 1 and foot[0].role == "footnote"
+    assert "Second footnote paragraph" in b.text[foot[0].start:foot[0].end]
+    author = [b.text[x.start:x.end] for x in b.blocks if x.role == "author"]
+    assert not any("Second footnote" in t for t in author)
+    assert any("Author resumes" in t for t in author)
+
+
+def test_locators_include_section_path_no_collision():
+    text = ("# Chapter One\n\n## Overview\n\nFirst overview paragraph.\n\n"
+            "# Chapter Two\n\n## Overview\n\nSecond overview paragraph.\n")
+    entry = {"id": "src_t", "generation": 1, "type": "book", "author": "A", "text": {},
+             "rights_basis": {"kind": "public-domain"}}
+    b = bk.build_book(text.encode(), entry, "b.md")
+    locs = [x.locator for x in b.blocks if x.kind == "paragraph"]
+    assert locs == ["Chapter One > Overview, ¶1", "Chapter Two > Overview, ¶1"]
+    blk = b.block_at_locator("Chapter Two > Overview, ¶1")
+    assert "Second overview" in b.text[blk.start:blk.end]
+    chunk_locs = [c.locator for c in segment_book(b, entry)]
+    assert len(chunk_locs) == len(set(chunk_locs))
+    assert any(loc.startswith("Chapter Two > Overview") for loc in chunk_locs)
+
+
+def test_pin_rejects_different_raw_media_same_generation(tmp_path):
+    entry = {"id": "src_p", "generation": 1, "type": "book", "author": "A",
+             "text": {}, "rights_basis": {"kind": "public-domain"}}
+    a = bk.build_book(b"# Chapter One\n\nSame body.\n", entry, "a.md")
+    b = bk.build_book(b"# Chapter One\r\n\r\nSame body.\r\n", entry, "b.md")
+    assert a.text == b.text and a.media_hash != b.media_hash
+    bk.pin_book(a, tmp_path)
+    bk.pin_book(a, tmp_path)  # identical re-pin is idempotent
+    with pytest.raises(BookError, match="new generation"):
+        bk.pin_book(b, tmp_path)
+    meta = json.loads((tmp_path / "texts" / "src_p.g1.json").read_text())
+    assert meta["media_hash"] == a.media_hash  # provenance not overwritten
+
+
+def test_context_mention_from_quoted_only_evidence_rejected(tmp_path):
+    def evil(win, attempt):
+        cid = next(c for c, t in win if "Speed is the whole of craft" in t)
+        return out([mention(cid, "Speed is the whole of craft", "merely afraid of being judged",
+                            role="context", topic="speed",
+                            stance="Speed is the whole of craft.")],
+                   skipped=[(c, "no-position") for c, _ in win if c != cid])
+    r = _run_fixture(tmp_path, Scripted(evil))
+    assert r.extraction.mentions == []
+    assert any(x["reason"] == "context-without-author" for x in r.extraction.rejections)

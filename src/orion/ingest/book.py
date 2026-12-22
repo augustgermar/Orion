@@ -73,7 +73,9 @@ class Block:
 
     @property
     def locator(self) -> str:
-        where = self.section[-1] if self.section else "Front matter"
+        # Full section path: duplicate subsection titles in different chapters
+        # must not collide (round-trip would return the wrong paragraph).
+        where = " > ".join(self.section) if self.section else "Front matter"
         if self.kind == "heading":
             return where
         return f"{where}, ¶{self.paragraph}"
@@ -136,13 +138,18 @@ def _is_txt_heading(line: str) -> tuple[int, str] | None:
     return None
 
 
-def _section_role(title: str, entry: dict, marker: str | None) -> str:
+def _section_role(title: str, entry: dict, marker: str | None,
+                  parent_role: str | None = None) -> str:
     if marker:
         return marker
     author_sections = {t.strip().casefold() for t in (entry.get("text") or {}).get("author_sections", [])}
     if title.strip().casefold() in author_sections or "author" in title.casefold():
         return "author"
     if _EDITOR_TITLE.search(title) or _FRONT_MATTER_TITLE.match(title.strip()):
+        return "editor"
+    # Attribution inherits through nesting: a neutrally titled subsection inside
+    # an editor's introduction is still the editor's prose, never the author's.
+    if parent_role == "editor":
         return "editor"
     return "author"
 
@@ -161,14 +168,14 @@ def parse_blocks(text: str, entry: dict, fmt: str) -> tuple[Block, ...]:
     pre_heading_role = "author" if (front_matter == "author" or entry.get("type") == "essay") else "editor"
 
     raw: list[dict] = []          # blocks before role/paragraph finalization
-    section_stack: list[tuple[int, str]] = []
+    section_stack: list[tuple[int, str, str]] = []  # (level, title, role)
     section_role = pre_heading_role
     pending_marker: str | None = None
     i, n = 0, len(lines)
 
     def emit(kind, role, a, b):  # line indices [a, b)
         raw.append({"kind": kind, "role": role, "a": a, "b": b,
-                    "section": tuple(t for _, t in section_stack),
+                    "section": tuple(t for _, t, _ in section_stack),
                     "section_role": section_role})
 
     while i < n:
@@ -191,15 +198,13 @@ def parse_blocks(text: str, entry: dict, fmt: str) -> tuple[Block, ...]:
                 heading = (1 if lines[i + 1].startswith("=") else 2, line.strip())
                 emit("heading", "heading", i, i + 2)
                 i += 2
-                _push(section_stack, heading)
-                section_role = _section_role(heading[1], entry, pending_marker)
+                section_role = _push(section_stack, heading, entry, pending_marker)
                 pending_marker = None
                 continue
         if heading is None and fmt == "text":
             heading = _is_txt_heading(line)
         if heading is not None:
-            _push(section_stack, heading)
-            section_role = _section_role(heading[1], entry, pending_marker)
+            section_role = _push(section_stack, heading, entry, pending_marker)
             pending_marker = None
             emit("heading", "heading", i, i + 1)
             i += 1
@@ -207,8 +212,21 @@ def parse_blocks(text: str, entry: dict, fmt: str) -> tuple[Block, ...]:
         # --- footnote definitions (markdown) / bracketed notes (text)
         if _FOOTNOTE_DEF.match(line) or (fmt == "text" and _TXT_FOOTNOTE.match(line)):
             j = i + 1
-            while j < n and lines[j].strip() and (lines[j].startswith(("    ", "\t"))):
-                j += 1
+            while j < n:
+                if lines[j].strip() and lines[j].startswith(("    ", "\t")):
+                    j += 1
+                elif not lines[j].strip():
+                    # Blank-line-separated indented paragraphs continue the
+                    # footnote; they are not author prose.
+                    k = j
+                    while k < n and not lines[k].strip():
+                        k += 1
+                    if k < n and lines[k].startswith(("    ", "\t")):
+                        j = k
+                    else:
+                        break
+                else:
+                    break
             emit("footnote", "footnote" if section_role == "author" else "editor", i, j)
             pending_marker = None
             i = j
@@ -279,11 +297,15 @@ def parse_blocks(text: str, entry: dict, fmt: str) -> tuple[Block, ...]:
     return tuple(blocks)
 
 
-def _push(stack: list[tuple[int, str]], heading: tuple[int, str]) -> None:
+def _push(stack: list[tuple[int, str, str]], heading: tuple[int, str],
+          entry: dict, marker: str | None) -> str:
     level, title = heading
     while stack and stack[-1][0] >= level:
         stack.pop()
-    stack.append((level, title))
+    parent_role = stack[-1][2] if stack else None
+    role = _section_role(title, entry, marker, parent_role)
+    stack.append((level, title, role))
+    return role
 
 
 def build_book(raw_bytes: bytes, entry: dict, file_name: str = "") -> Book:
@@ -305,13 +327,6 @@ def pin_book(book: Book, out_dir) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     base = f"{book.source_id}.g{book.generation}"
     txt, meta = d / f"{base}.txt", d / f"{base}.json"
-    if txt.exists():
-        if txt.read_text(encoding="utf-8") != book.text:
-            raise BookError(
-                f"{base}: pinned text already exists with different content; "
-                "register a new generation instead of overwriting (SPEC §3)")
-    else:
-        txt.write_text(book.text, encoding="utf-8")
     record = {"source_id": book.source_id, "generation": book.generation,
               "text_hash": book.text_hash, "media_hash": book.media_hash,
               "producer": book.producer,
@@ -319,5 +334,22 @@ def pin_book(book: Book, out_dir) -> Path:
                           "section": list(b.section), "paragraph": b.paragraph,
                           "locator": b.locator, "start": b.start, "end": b.end}
                          for b in book.blocks]}
+    if txt.exists() or meta.exists():
+        # A generation pins one artifact: identical canonical text from
+        # different raw bytes (e.g. LF vs CRLF) is still a different artifact
+        # and must not silently replace the recorded media hash.
+        if not (txt.exists() and meta.exists()):
+            raise BookError(
+                f"{base}: incomplete pinned artifact already exists; "
+                "register a new generation instead of overwriting (SPEC §3)")
+        existing = json.loads(meta.read_text(encoding="utf-8"))
+        identity = ("source_id", "generation", "text_hash", "media_hash", "producer")
+        if txt.read_text(encoding="utf-8") != book.text or any(
+                existing.get(k) != record[k] for k in identity):
+            raise BookError(
+                f"{base}: pinned artifact already exists with different content; "
+                "register a new generation instead of overwriting (SPEC §3)")
+        return txt  # idempotent re-pin of the identical artifact
+    txt.write_text(book.text, encoding="utf-8")
     meta.write_text(json.dumps(record, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
     return txt
