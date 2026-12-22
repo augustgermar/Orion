@@ -52,6 +52,20 @@
     },
     "redistributable": {
       "type": "boolean"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "structure": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "search_text": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

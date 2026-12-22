@@ -12,3 +12,7 @@ class RightsError(IngestError):
 
 class TranscriptError(IngestError):
     """Transcript file unparsable, hash mismatch, or would overwrite a pinned artifact."""
+
+
+class BookError(IngestError):
+    """Book/essay text unparsable, hash mismatch, or would overwrite a pinned artifact."""

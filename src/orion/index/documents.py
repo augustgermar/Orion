@@ -141,6 +141,10 @@ def _author_labels(sources: list[dict] | None) -> dict[str, dict[str, bool]]:
         if not isinstance(s, dict) or not isinstance(s.get("id"), str):
             raise InvalidRecordError("sources entry needs a string id")
         labels: dict[str, bool] = {}
+        if "text" in s:
+            # Attribution role labels from book structure; no manifest speakers exist.
+            labels.update({"author": True, "quoted-other": False, "epigraph": False,
+                           "footnote": False, "editor": False})
         for sp in s.get("speakers") or []:
             if not isinstance(sp, dict) or not isinstance(sp.get("label"), str) or not isinstance(sp.get("is_author"), bool):
                 raise InvalidRecordError(f"{s['id']}: speakers entries need a string label and boolean is_author")
@@ -200,11 +204,20 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
             rejected_mentions.update(c.get("mention_ids", []))
             chunk_refs_rejected.update(ev["chunk_id"] for ev in c.get("evidence", []))
 
+    chunk_by_id = {ch["chunk_id"]: ch for ch in chunks}
     for c in claims:
         if c.get("review") != "adopted":
             continue
         quals = [q["text"] for q in c.get("qualifiers", [])]
-        search = " ".join(filter(None, [c.get("topic"), c.get("stance"), c.get("reasoning"), *quals]))
+        # Structural context (book chapter/section titles) rides in search_text only;
+        # claim display text stays the stance verbatim.
+        sections = []
+        for e in c.get("evidence", []):
+            st = (chunk_by_id.get(e["chunk_id"]) or {}).get("structure") or {}
+            title = " > ".join(st.get("section") or [])
+            if title and title not in sections:
+                sections.append(title)
+        search = " ".join(filter(None, [c.get("topic"), c.get("stance"), c.get("reasoning"), *quals, *sections]))
         contrasts = sorted(r["target"] for r in c.get("relations", []) if r.get("kind") == "contrasts_with")
         docs.append(IndexDocument(
             doc_id=c["id"], lane=LANE_CLAIM, text=c["stance"], search_text=search,
@@ -228,14 +241,16 @@ def documents_from_records(claims: list[dict], mentions: list[dict], chunks: lis
             privacy = most_restrictive(normalize_privacy(c.get("privacy")) for c in citing)
             cited_as = [{"claim_id": c["id"], "chunk_id": cid, "role": e.get("role"), "speaker": e.get("speaker")}
                         for c in citing for e in c.get("evidence", []) if e["chunk_id"] == cid]
-            docs.append(IndexDocument(cid, LANE_EVIDENCE, ch["text"], ch["text"], privacy, lifecycle, cite,
+            docs.append(IndexDocument(cid, LANE_EVIDENCE, ch["text"], ch.get("search_text") or ch["text"],
+                                      privacy, lifecycle, cite,
                                       {"speakers": _speakers(ch.get("speakers", []), author_of.get(ch["source_id"], {})),
                                        "cited_as": cited_as, "cited_by": sorted({c["id"] for c in citing})}))
         elif cid in chunk_refs_rejected:
             continue  # tied to author-rejected material: not retrievable at all
         else:
             # Uncited chunk: the schema has no public flag for it -> author-only.
-            docs.append(IndexDocument(cid, LANE_UNREVIEWED, ch["text"], ch["text"], "author-only",
+            docs.append(IndexDocument(cid, LANE_UNREVIEWED, ch["text"], ch.get("search_text") or ch["text"],
+                                      "author-only",
                                       UNREVIEWED_LIFECYCLE, cite,
                                       {"speakers": _speakers(ch.get("speakers", []), author_of.get(ch["source_id"], {}))}))
 

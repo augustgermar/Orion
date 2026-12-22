@@ -17,7 +17,8 @@ def _rank_key(s: str) -> str:
 
 
 def build_report(t: Transcript, entry: dict, chunks: list[Chunk], ex: SourceExtraction, opt) -> dict:
-    author = {s["label"] for s in entry["speakers"] if s["is_author"]}
+    from .manifest import author_labels
+    author = author_labels(entry)
     by_id = {c.chunk_id: c for c in chunks}
     # --- chunk accounting
     with_m = sorted(c for c, st in ex.chunk_status.items() if st["state"] == "mention")

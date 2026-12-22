@@ -8,9 +8,10 @@ from pathlib import Path
 from . import coverage as cov
 from .audit import AuditLog, canonical_json
 from .extract import ExtractOptions, SourceExtraction, extract_source
-from .ingest import IngestResult, ingest_transcript_file
+from .ingest import IngestResult, ingest_text_file, ingest_transcript_file
 from .model import Extractor
-from .segment import Chunk, SegmentOptions, segment
+from .manifest import find_source, is_text_source, load_manifest
+from .segment import Chunk, SegmentOptions, segment, segment_book
 
 
 @dataclass
@@ -26,8 +27,13 @@ def run_source(manifest_path, source_id: str, transcript_file, out_dir, extracto
                seg_opt: SegmentOptions = SegmentOptions(), ext_opt: ExtractOptions = ExtractOptions(),
                generation: int | None = None, audit: AuditLog | None = None, clock=None) -> RunResult:
     out = Path(out_dir)
-    ing = ingest_transcript_file(manifest_path, source_id, transcript_file, out, generation)
-    chunks = segment(ing.transcript, ing.entry, seg_opt)
+    entry = find_source(load_manifest(manifest_path), source_id, generation)
+    if is_text_source(entry):
+        ing = ingest_text_file(manifest_path, source_id, transcript_file, out, generation)
+        chunks = segment_book(ing.book, ing.entry, seg_opt)
+    else:
+        ing = ingest_transcript_file(manifest_path, source_id, transcript_file, out, generation)
+        chunks = segment(ing.transcript, ing.entry, seg_opt)
     cdir = out / "chunks"
     cdir.mkdir(parents=True, exist_ok=True)
     for c in chunks:

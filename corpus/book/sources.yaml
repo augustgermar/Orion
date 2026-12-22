@@ -1,0 +1,21 @@
+# Synthetic book fixture manifest (hashes computed from the fixture text; regenerate if it changes).
+schema_version: '0.1'
+sources:
+- id: src_book_ledger
+  generation: 1
+  title: The Workshop Ledger
+  author: Maren Vale (fictional)
+  date: '1974'
+  date_precision: year
+  type: book
+  locator: synthetic://src_book_ledger
+  media_hash: sha256:38d69433130c192e6d93a6f78fc627420365a0d0eaff2f34a52b8fd4c4a40205
+  rights_basis:
+    kind: author-owned
+    reference: synthetic fixture text authored for this repo (MIT); fictional author
+  ingestion_status: pending
+  text:
+    pointer: the-workshop-ledger.md
+    text_hash: sha256:38d69433130c192e6d93a6f78fc627420365a0d0eaff2f34a52b8fd4c4a40205
+    format: markdown
+  holdout: false

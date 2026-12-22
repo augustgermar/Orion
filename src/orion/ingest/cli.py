@@ -32,16 +32,23 @@ def main(argv=None) -> int:
         p.add_argument("--manifest", required=True)
         p.add_argument("--out", required=True)
         p.add_argument("--extractor", required=True)
-        p.add_argument("--max-chars", type=int, default=SegmentOptions.max_chars)
+        p.add_argument("--max-chars", type=int, default=None,
+                       help="chunk size cap; default is per source type (transcript 1500, book 3000, essay 2400)")
         if name == "run":
             p.add_argument("--source", required=True)
             p.add_argument("--file", required=True)
         else:
-            p.add_argument("--transcripts", required=True, help="dir containing <source_id>.txt")
+            p.add_argument("--transcripts", required=True, help="dir containing <source_id>.txt (or .md for book/essay)")
     a = ap.parse_args(argv)
     ext = _extractor(a.extractor)
+    def _file_for(sid):
+        for ext in (".txt", ".md", ".markdown"):
+            cand = Path(a.transcripts) / f"{sid}{ext}"
+            if cand.is_file():
+                return cand
+        return Path(a.transcripts) / f"{sid}.txt"
     jobs = ([(a.source, a.file)] if a.cmd == "run" else
-            [(s["id"], Path(a.transcripts) / f"{s['id']}.txt") for s in load_manifest(a.manifest)["sources"]])
+            [(s["id"], _file_for(s["id"])) for s in load_manifest(a.manifest)["sources"]])
     rc = 0
     for sid, f in jobs:
         try:
