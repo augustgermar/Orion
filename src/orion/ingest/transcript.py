@@ -46,6 +46,7 @@ class Transcript:
     transcript_hash: str
     media_hash: str
     turns: tuple[Turn, ...] = field(default_factory=tuple)
+    kind: str = "transcript"  # "book" for text sources: transcript_hash is then the extracted-text hash
 
     def turn_at(self, offset: int) -> Turn | None:
         for t in self.turns:

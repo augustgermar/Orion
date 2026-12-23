@@ -144,6 +144,43 @@
           },
           "holdout": {
             "type": "boolean"
+          },
+          "text": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pointer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text_hash": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "format": {
+                "enum": [
+                  "markdown",
+                  "text"
+                ]
+              },
+              "front_matter": {
+                "enum": [
+                  "exclude",
+                  "author"
+                ]
+              },
+              "author_sections": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "pointer",
+              "text_hash"
+            ]
           }
         },
         "required": [
@@ -157,9 +194,7 @@
           "locator",
           "media_hash",
           "rights_basis",
-          "speakers",
           "ingestion_status",
-          "transcript",
           "holdout"
         ],
         "allOf": [
@@ -192,6 +227,40 @@
                   }
                 }
               }
+            }
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "transcript"
+                ]
+              }
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "text",
+                "transcript"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "transcript"
+              ]
+            },
+            "then": {
+              "required": [
+                "speakers"
+              ]
             }
           }
         ]

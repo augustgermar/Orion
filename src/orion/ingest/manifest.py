@@ -54,6 +54,32 @@ def find_source(manifest: dict, source_id: str, generation: int | None = None) -
     raise ManifestError(f"{source_id}: no manifest entry for generation {generation}")
 
 
+TEXT_TYPES = ("book", "essay")
+# Attribution role labels for text sources (derived from structure, not manifest speakers).
+TEXT_ROLE_LABELS = {"author": True, "quoted-other": False, "epigraph": False,
+                    "footnote": False, "editor": False, "heading": False}
+
+
+def is_text_source(entry: dict) -> bool:
+    """A text source carries a `text` pin (book/essay prose); a transcript source
+    carries `transcript` + speakers. Type alone does not decide: an essay can be
+    delivered as a transcript, and then it is attributed like one."""
+    return "text" in entry
+
+
+def author_labels(entry: dict) -> set[str]:
+    if is_text_source(entry):
+        return {"author"}
+    return {sp["label"] for sp in entry.get("speakers", []) if sp.get("is_author")}
+
+
+def pinned_text_hash(entry: dict) -> str:
+    """The manifest hash pinning the canonical text, whichever source kind."""
+    if is_text_source(entry):
+        return entry["text"]["text_hash"]
+    return entry["transcript"]["transcript_hash"]
+
+
 def check_rights(entry: dict) -> None:
     rb = entry.get("rights_basis") or {}
     kind = rb.get("kind")
@@ -61,7 +87,7 @@ def check_rights(entry: dict) -> None:
         raise RightsError(f"{entry['id']}: rights_basis.kind {kind!r} not one of {ALLOWED_RIGHTS}")
     if kind in NEEDS_REFERENCE and not (rb.get("reference") or "").strip():
         raise RightsError(f"{entry['id']}: rights basis {kind!r} requires a non-empty reference")
-    if not any(sp.get("is_author") for sp in entry["speakers"]):
+    if not is_text_source(entry) and not any(sp.get("is_author") for sp in entry.get("speakers", [])):
         raise RightsError(f"{entry['id']}: no speaker is marked is_author; cannot attribute positions")
 
 

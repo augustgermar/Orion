@@ -136,7 +136,7 @@ def _resolve(ctx, where, chunks, ev: dict, sources: dict, *, check_quote=True):
         if s is None:
             ctx.err("SOURCE", where, f"unknown source {ev['source_id']}")
             return False
-        if s["transcript"]["transcript_hash"] != ev["transcript_hash"]:
+        if _pinned_hash(s) != ev["transcript_hash"]:
             ctx.err("ANCHOR", where, "transcript_hash differs from sources.yaml (stale generation?)")
             return False
     if check_quote and "quote_short" in ev:
@@ -188,6 +188,13 @@ def _check_persona(ctx, p):
         ctx.warn("PERSONA", "persona.yaml#disclosure", "empty disclosure (§10: personas identify as AI)")
 
 
+def _pinned_hash(source: dict) -> str:
+    """Canonical-text hash pin: transcript_hash, or text_hash for book/essay sources."""
+    if "text" in source:
+        return source["text"]["text_hash"]
+    return source["transcript"]["transcript_hash"]
+
+
 # ---------------------------------------------------------------- sources/chunks
 def _check_sources(ctx, doc):
     if doc is None:
@@ -199,7 +206,7 @@ def _check_sources(ctx, doc):
         if s["id"] in out:
             ctx.err("DUP", "sources.yaml", f"duplicate source id {s['id']}")
         out[s["id"]] = s
-        if not any(sp["is_author"] for sp in s["speakers"]):
+        if s.get("speakers") and not any(sp["is_author"] for sp in s["speakers"]):
             ctx.warn("SOURCE", f"sources.yaml#{s['id']}", "no speaker marked is_author")
     return out
 
@@ -229,7 +236,7 @@ def _load_chunks(ctx, sources):
         if s is None:
             ctx.err("SOURCE", rel, f"unknown source {ch['source_id']}")
         else:
-            if s["transcript"]["transcript_hash"] != ch["transcript_hash"]:
+            if _pinned_hash(s) != ch["transcript_hash"]:
                 ctx.err("CHUNK", rel, "transcript_hash differs from sources.yaml")
             if ch["redistributable"] and s["rights_basis"]["kind"] == "licensed":
                 ctx.err("RIGHTS", rel, "redistributable=true but source rights basis is 'licensed' (§4.2/§4.7)")

@@ -98,7 +98,8 @@ def windows(chunks: list[Chunk], window_chars: int) -> list[list[Chunk]]:
 
 
 def _author_labels(entry):
-    return {s["label"] for s in entry["speakers"] if s["is_author"]}
+    from .manifest import author_labels
+    return author_labels(entry)
 
 
 def pipeline_chunk_flags(t: Transcript, entry: dict, chunks: list[Chunk], opt: ExtractOptions) -> dict[str, dict]:
@@ -108,7 +109,11 @@ def pipeline_chunk_flags(t: Transcript, entry: dict, chunks: list[Chunk], opt: E
     for c in chunks:
         at = [t.turns[i] for i in c.turn_indices if t.turns[i].label in author]
         if not at:
-            flags[c.chunk_id] = {"reason": "no-author-speech", "prompt": "no author speech (context only)"}
+            if t.kind == "book":
+                flags[c.chunk_id] = {"reason": "no-author-text",
+                                     "prompt": "no author narration (quoted/epigraph/footnote context only)"}
+            else:
+                flags[c.chunk_id] = {"reason": "no-author-speech", "prompt": "no author speech (context only)"}
         elif all(x.conf < opt.min_speaker_confidence or x.overlap > opt.max_overlap_ratio for x in at):
             flags[c.chunk_id] = {"reason": "low-speaker-confidence",
                                  "prompt": "LOW SPEAKER CONFIDENCE: do not extract"}
@@ -160,7 +165,10 @@ def _resolve_anchor(ex: SourceExtraction, win: dict[str, Chunk], chunk_id, s, e)
 def build_mention(raw: dict, *, entry: dict, t: Transcript, win: dict[str, Chunk], ex: SourceExtraction,
                   opt: ExtractOptions, model_tag: str) -> dict:
     author = _author_labels(entry)
-    people = {s["label"]: s["person"] for s in entry["speakers"]}
+    people = {s["label"]: s["person"] for s in entry.get("speakers", [])}
+    people.setdefault("author", entry.get("author", "author"))
+    for role in ("quoted-other", "epigraph", "footnote", "editor", "heading"):
+        people.setdefault(role, role)
     role, mode = raw["speaker_role"], raw["modality"]["mode"]
     if (mode == "assents-to-other") != (role == "assents"):
         raise _Reject("role-modality-mismatch", f"role={role} mode={mode}")
@@ -175,6 +183,12 @@ def build_mention(raw: dict, *, entry: dict, t: Transcript, win: dict[str, Chunk
         if min(x.conf for x in turns) < opt.min_speaker_confidence or max(x.overlap for x in turns) > opt.max_overlap_ratio:
             ex.low_confidence_turns.update(x.index for x in turns)
             raise _Reject("low-speaker-confidence", f"turns {[x.index for x in turns]}")
+    if role == "context" and labels and labels <= {"quoted-other", "epigraph",
+                                                     "footnote", "editor", "heading"}:
+        # Book attribution: quoted/footnote/editor words alone are not context
+        # for an author position; context requires author narration in span.
+        raise _Reject("context-without-author",
+                      f"evidence spans only non-author roles {sorted(labels)}")
     if role == "assents":
         prev = turns[0].index - 1
         if prev < 0 or t.turns[prev].label in author:
@@ -227,9 +241,9 @@ def extract_source(t: Transcript, entry: dict, chunks: list[Chunk], extractor: E
     seen: set[tuple] = set()
     for win_chunks in windows(chunks, opt.window_chars):
         win = {c.chunk_id: c for c in win_chunks}
-        system = prompt.system_prompt(author_label)
-        user = prompt.user_prompt(entry, win_chunks, {k: v["prompt"] for k, v in flags.items()}, author_label)
-        ph = prompt.prompt_hash(system, user)
+        system = prompt.system_prompt(author_label, t.kind)
+        user = prompt.user_prompt(entry, win_chunks, {k: v["prompt"] for k, v in flags.items()}, author_label, t.kind)
+        ph = prompt.prompt_hash(system, user, t.kind)
         started, t0 = clock(), time.monotonic()
         attempts, raws, errors, parsed, in_tok, out_tok, resp = 0, [], [], None, 0, 0, None
         while attempts <= opt.retries:
@@ -243,7 +257,7 @@ def extract_source(t: Transcript, entry: dict, chunks: list[Chunk], extractor: E
                 break
             attempts += 1
         retries = min(attempts, opt.retries)
-        model_tag = f"{resp.model}@{resp.model_version or 'unversioned'} {prompt.PROMPT_VERSION}"
+        model_tag = f"{resp.model}@{resp.model_version or 'unversioned'} {prompt.prompt_version(t.kind)}"
         a0, r0 = ex.anchors_total, ex.anchors_resolved
         call_mentions: list[dict] = []
         call_rejects: list[dict] = []
@@ -289,7 +303,7 @@ def extract_source(t: Transcript, entry: dict, chunks: list[Chunk], extractor: E
         rec = audit.write_call({
             "call_id": call_id, "stage": "pass-a", "model": resp.model, "model_version": resp.model_version,
             "params": {"temperature": 0, "seed": resp.seed}, "prompt_hash": ph,
-            "prompt_template_version": prompt.PROMPT_VERSION, "source_id": entry["id"],
+            "prompt_template_version": prompt.prompt_version(t.kind), "source_id": entry["id"],
             "source_generation": entry["generation"], "transcript_hash": t.transcript_hash,
             "window": {"first_chunk": win_chunks[0].chunk_id, "last_chunk": win_chunks[-1].chunk_id},
             "input_tokens": in_tok, "output_tokens": out_tok, "retries": retries,
